@@ -1,7 +1,7 @@
 # HANDOFF BADUMTSSS
 
-**Stand 29.12.2026:** Das Plugin läuft: Klang, Oberfläche, fünf Kits, Grooves, PROMILLE. Erste Testversion ist ein PR mit den Labels `test` und `hold`. DRY ist als Klang abgenommen, HALL, DARK, HARD und SNAP warten auf das Hör-Urteil.
-**Nächster Schritt:** Urteil über die Testversion umsetzen. Dann Namen markenrechtlich prüfen, Manual und Homepage-Karte vorbereiten, `hold` und `test` weg. Die Notiz in CHANGES.md trägt schon `[major]` (wird 1.0).
+**Stand 29.12.2026:** 1.0 ist draußen (Windows, Mac, Linux), alle fünf Kits, SAG, AGE und PROMILLE sind abgenommen. Karte und Manual liegen als PR im Homepage-Repo und gehen mit dem Release von allein online, der Discord-Post folgt daraus.
+**Nächster Schritt:** nichts offen. In einer echten DAW noch nicht ausprobiert: das Ziehen des Wortes GROOVE in die Spur. Das Bild für Karte und Manual macht `bd_test shots` (`play.png`).
 
 **Entscheidungen**
 - Kritzelzeichnung weiß auf schwarz, Trommler mit Glatze und Ziegenbart, ganzes Schlagzeug, Gespieltes blitzt auf. HAUDRAUF = der große Regler.
