@@ -1,7 +1,9 @@
 # Changes
 
 ## Unreleased
-- [minor] The faster your song, the bigger his show: from 100 BPM he twirls the sticks and swings his arms like windmills, then he plays with one arm over his head, ties his arms in a knot and turns a somersault behind the kit. He never misses a stroke.
+
+## 1.2
+- The faster your song, the bigger his show: from 100 BPM he twirls the sticks and swings his arms like windmills, then he plays with one arm over his head, ties his arms in a knot and turns a somersault behind the kit. He never misses a stroke.
 - He also remembers the pattern your own notes play, so he winds up in time for them and not only for his grooves.
 
 ## 1.1
