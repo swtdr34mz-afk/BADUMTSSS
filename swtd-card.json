@@ -1,7 +1,7 @@
 {
   "swtdCard": 1,
   "plugin": "BADUMTSSS",
-  "shelf": "DRUM",
+  "shelf": "INSTR",
   "kind": "drums",
   "tile": { "code": "BDMT", "name": "BADUMTSSS", "body": "#060606", "accent": "#f6f5f1" },
   "pitch": "none",

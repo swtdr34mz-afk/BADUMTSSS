@@ -1,6 +1,8 @@
 # Changes
 
 ## Unreleased
+<!-- no-announce -->
+- In D4WN it stands with the instruments now, not with the drum machines.
 
 ## 1.3
 - Slow songs send him to sleep: below 84 BPM his eyes get heavy, he yawns, nods off and plays on in his sleep. The slower, the sooner. A crash wakes him, HAUDRAUF keeps him awake.
