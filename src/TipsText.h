@@ -11,7 +11,7 @@ static const swtd::TipText kTips[] = {
     { "SAG", u8"How this drum gives way. Up: the stroke lands late, the skin starts a little sharp and sinks while it rings, hard strokes drag the others down. Every drum has its own." },
     { "AGE", u8"NEW, OLD or DEAD heads and cymbals, and the tape machine is as old as they are. The older, the darker." },
     { "ROOM", u8"The room around the kit. Every kit has its own." },
-    { "HAUDRAUF", u8"Hit it. The whole kit into the tape: denser, dirtier, and he starts to sweat." },
+    { "HAUDRAUF", u8"Hit it. The whole kit into the tape: denser, dirtier, and he swings from higher and higher up." },
     { "VOLUME", u8"What goes out. It is not part of a kit." },
     { "THE KIT", u8"Click for the list: the five kits, your own, save, the outputs. The arrows step through them." },
     { "THE DRUMS", u8"Click to play, with SHIFT softly. The snare's rim, the middle of the ride, the edge of the hi-hat and its pedal sound different." },

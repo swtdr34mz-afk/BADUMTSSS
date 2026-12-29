@@ -1,7 +1,7 @@
 # HANDOFF BADUMTSSS
 
-**Stand 29.12.2026:** 1.0 ist draußen. Auf dem Branch `hands` liegen die neuen Arme des Trommlers (Testversion, Labels `test` und `hold`).
-**Nächster Schritt:** nach dem Okay `test` und `hold` weg, dann Release. Vorher im Homepage-Repo den Entwurfs-PR mit dem neuen Bild (`img/badumtsss.jpg`, Manual) und den Discord-Text in die Warteschlange legen. In einer echten DAW noch nicht ausprobiert: das Ziehen des Wortes GROOVE in die Spur.
+**Stand 29.12.2026:** 1.1 ist freigegeben: Der Trommler spielt mit beiden Händen richtig, HAUDRAUF steckt in den Armen. Das Kartenbild auf der Homepage kommt von selbst aus dem Release, die Manual-Seite liegt dort als PR mit `after-release`, der Discord-Post folgt aus CHANGES.md.
+**Nächster Schritt:** nichts offen. In einer echten DAW noch nicht ausprobiert: das Ziehen des Wortes GROOVE in die Spur.
 
 **Entscheidungen**
 - Kritzelzeichnung weiß auf schwarz, Trommler mit Glatze und Ziegenbart, ganzes Schlagzeug, Gespieltes blitzt auf. HAUDRAUF = der große Regler.
