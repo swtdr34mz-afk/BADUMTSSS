@@ -18,7 +18,7 @@ P={
 OWN={'kick':'kick','snare':'snare','rim':'snare','stick':'snare','hat':'hat','hatc':'hat','hato':'hat','hatf':'hat','t14':'tom','t15':'tom','t16':'tom','t18':'tom','crash':'crash','ride':'ride','bell':'ride','china':'china'}
 AMOUNT={'kick':.55,'snare':.7,'hat':.8,'tom':.7,'crash':.6,'ride':.6,'china':.6}          # where the knobs stand when you open it
 SEND={'kick':-13,'snare':-1,'rim':-1,'stick':-3,'hat':-13,'hatc':-14,'hato':-16,'hatf':-10,'t14':-4,'t15':-4,'t16':-5,'t18':-5,'crash':-18,'ride':-18,'bell':-18,'china':-18}
-TRIM={'hat':-1,'hatc':-1.5,'hato':-3,'hatf':-1.5,'crash':-2,'ride':-2,'china':-2}
+TRIM={'hat':-1,'hatc':-3,'hato':-1.5,'hatf':-1.5,'crash':-2,'ride':-2,'china':-2}
 def bend(x,p,s,v):                                                       # the skin gives way: starts sharp, sinks while it rings
     n=len(x); t=np.arange(n)/SR; st=s*(p['up']*(.35+.65*v)*np.exp(-t/p['up_t'])-p['down']*(1-np.exp(-t/p['down_t']))); pos=np.cumsum(2**(st/12)); pos-=pos[0]; m=pos<n-1
     y=np.stack([map_coordinates(x[:,c],[pos[m]],order=3,mode='nearest') for c in(0,1)],1); b=1+(db(s*p['bloom'])-1)*(1-np.exp(-t[:len(y)]/p['bloom_t'])); return y*b[:,None]/db(s*p['bloom']*.35)

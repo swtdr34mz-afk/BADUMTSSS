@@ -9,6 +9,10 @@ B=lambda d,m: M.br(d,m)
 hp=M.hp
 # layers: (source, gain, mic gains, mic eqs, pitch)
 HAT=dict(wide=1.5, eq=[-22,-20,-9,-1,0,+3,+2.5,+1,-2.5,-7])
+def lean(e): return [v-(5 if i in(3,4) else 0) for i,v in enumerate(e)]     # the half-open hats: less belly, same shimmer
+def openhat(p,wide,ring,drive,top=0):                # all shimmer, no belly: the ringing notes around 450 Hz are what made it sound like a gong
+    return dict(L=[(H('hh_half_tip'),0,[-9,0,0],[hp(500)]*3,p),(H('hh_open_tip'),-2,[-9,0,0],[hp(500)]*3,p*1.03)],ring=ring,pk=-8.5,dyn=.65,drive=drive,wide=wide,
+                eq=[-30,-26,-16,-7,-5,-2,+1,+2+top,+top,-6],post=[('hp',360),('pk',620*p,2.2,-6)])
 KIT={
  'kick': dict(L=[(B('kick_24_nodamp/kick',('kick','oh','sn')),0,[0,-2,-9],[(),hp(45),hp(150)],.93),(B('tom_22/center',('cl','oh')),-4.5,[0,-5],[(),hp(40)],1.0),(U('k20','kick_dirty',('in','out','oh')),-12,[0,-3,-12],[hp(70)+(('lp',1500),),hp(70)+(('lp',1500),),hp(90)+(('lp',1200),)],.85)],
               ring=[None,.32,.44,.40,.34,.3,.28,.26,.22,.2], eq=[-12,-7,+4.5,+3,-1,+3,+8,+9,+5,-5], pk=-2, dyn=.95, drive=6, wide=.4, post=[('hp',34),('pk',47,1.4,-4),('pk',84,1.5,-.5)]),
@@ -18,8 +22,8 @@ KIT={
               ring=[None,.2,.45,.52,.56,.60,.60,.56,.46,.34], eq=[-24,-16,+1.5,+6.5,+1,+1,+4,+7,+4.5,-4], pk=0, dyn=.9, drive=9, wide=.75, post=[('hp',78),('pk',170,1.3,2.5)]),
  'stick':dict(L=[(U('s14','s14_sstick'),0,[0,-10,0,0],[(),hp(180),hp(110),hp(110)],1.0)], ring=[None,.3,.35,.4,.4,.4,.38,.34,.28,.2], eq=[-12,-6,0,+2,+1,0,0,0,-2,-8], pk=-6, dyn=.8, drive=6, wide=.6),
  'hat':  dict(L=[(H('hh_closed_tip'),0,[-7,0,0],[hp(220)]*3,.86),(H('hh_loose_tip'),-7,[-9,0,0],[hp(220)]*3,.82)], ring=[None,.1,.2,.5,.62,.62,.58,.52,.42,.3], pk=-9, dyn=.65, drive=7, **HAT),
- 'hatc': dict(L=[(H('hh_loose_shank'),0,[-7,0,0],[hp(220)]*3,.84),(H('hh_closed_shank'),-3,[-9,0,0],[hp(220)]*3,.88)], ring=[None,.1,.25,.8,1.15,1.15,1.05,.9,.65,.4], pk=-7.5, dyn=.65, drive=8, **HAT),
- 'hato': dict(L=[(H('hh_half_shank'),0,[-6,0,0],[hp(220)]*3,.84)], ring=[None,.1,.3,.7,1.2,1.7,1.7,1.5,1.1,.7], pk=-7.5, dyn=.65, drive=8, post=[('pk',450,1.1,-7),('pk',540,2,-4)], **HAT),
+ 'hatc': dict(L=[(H('hh_loose_shank'),0,[-7,0,0],[hp(220)]*3,.84),(H('hh_closed_shank'),-3,[-9,0,0],[hp(220)]*3,.88)], ring=[None,.1,.25,.8,1.15,1.15,1.05,.9,.65,.4], pk=-7.5, dyn=.65, drive=8, wide=1.5, eq=lean(HAT['eq'])),
+ 'hato': openhat(.90,1.5,[None,.1,.12,.2,.7,1.3,1.5,1.4,1.1,.7],8),
  'hatf': dict(L=[(H('hh_footchik'),0,[-7,0,0],[hp(220)]*3,.86)], ring=[None,.1,.2,.5,.6,.6,.55,.5,.4,.3], pk=-12, dyn=.7, drive=5, **HAT),
  't14':  dict(L=[(B('tom_14/center',('cl','oh','sn')),0,[0,-4,-20],[(),hp(70),hp(180)],1.03)], ring=[None,.6,.95,.6,.55,.5,.46,.42,.36,.3], eq=[-6,-8,0,+3.5,+1,0,+4,+7,+5,-6], pk=-1, dyn=.8, drive=7, pan=.16, wide=.7),
  't15':  dict(L=[(B('tom_15/center',('cl','oh','sn')),0,[0,-4,-20],[(),hp(60),hp(180)],.86)], ring=[None,1.0,.9,.6,.55,.5,.46,.42,.36,.3], eq=[-6,-3,+1,+4.5,+1,0,+5,+8,+6,-6], pk=-1, dyn=.8, drive=7, pan=-.16, wide=.7),

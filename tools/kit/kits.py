@@ -13,9 +13,9 @@ def kit(**over):
     for a,o in over.items(): k[a].update(o)
     return k
 def tom(d,p,ring,eq,hz=70,**o): return dict(L=[(B(d+'/center',TM),0,TG,[(),hp(hz),hp(180)],p)],ring=ring,eq=eq,**o)
-def hats(p,w,ringc,ringl,ringo,eq,drive,kinds=('hh_closed_tip','hh_loose_tip','hh_loose_shank','hh_closed_shank','hh_half_shank')):
+def hats(p,w,ringc,ringl,ringo,eq,drive,kinds=('hh_closed_tip','hh_loose_tip','hh_loose_shank','hh_closed_shank'),top=0):
     h=lambda z,g,q: (H(z),g,[-7,0,0],[hp(220)]*3,q); c=dict(wide=w,eq=eq)
-    return dict(hat=dict(L=[h(kinds[0],0,p*1.0),h(kinds[1],-7,p*.97)],ring=ringc,drive=drive,**c),hatc=dict(L=[h(kinds[2],0,p*.98),h(kinds[3],-3,p)],ring=ringl,drive=drive+1,**c),hato=dict(L=[h(kinds[4],0,p*.98)],ring=ringo,drive=drive+1,**c),hatf=dict(L=[h('hh_footchik',0,p)],**c))
+    return dict(hat=dict(L=[h(kinds[0],0,p*1.0),h(kinds[1],-7,p*.97)],ring=ringc,drive=drive,**c),hatc=dict(L=[h(kinds[2],0,p*.98),h(kinds[3],-3,p)],ring=ringl,drive=drive+1,wide=w,eq=lean(eq)),hato=openhat(p*1.04,w,ringo,drive+1,top),hatf=dict(L=[h('hh_footchik',0,p)],**c))
 def snares(L,rimL,ring,eq,snap,post,drive,wide=.75): return dict(snare=dict(L=L,ring=ring,eq=eq,snap=snap,post=post,drive=drive,wide=wide),rim=dict(L=rimL,ring=ring,eq=eq,post=post,drive=drive,wide=wide))
 KITS={'DRY':slack.KIT}
 # HALL: wooden and long, the mids sing, a big dark hall behind it
@@ -46,7 +46,7 @@ KITS['HARD']=kit(
 KITS['SNAP']=kit(
  kick=dict(L=[(U('k20','kick_clean',UK),0,[0,-3,-12],[(),(),hp(80)],.93),(B('kick_24/kick',KO),-7,[0,-8,-14],KE,1.28)],ring=[None,.32,.32,.36,.3,.28,.24,.22,.22,.2],eq=[-10,-2,+2,+3,+1,+9,+18,+20,+12,-4],drive=6,wide=.35,post=[('hp',36),('pk',80,1.4,1.5)]),
  **snares([(F('14s_basic'),0,N3,S3,.97),(F('14a_rimshot','sr'),-5,N3,S3,.91)],[(F('14a_rimshot','sr'),0,N3,S3,.91),(F('14s_basic'),-4,N3,S3,.97)],[None,.18,.24,.24,.36,.42,.44,.4,.34,.26],[-24,-18,+1,+6,0,-1,+1,+5,+4,-5],[0,0,0,1,3,5,6,6,3,0],[('hp',90),('pk',187,1.3,2.5)],8,.7),
- **hats(.80,1.4,[None,.1,.18,.32,.36,.36,.34,.32,.28,.22],[None,.1,.22,.55,.75,.75,.7,.6,.46,.32],[None,.1,.3,.6,1.0,1.4,1.4,1.2,.9,.6],[-22,-20,-6,+2,-1,+1,+2,+1.5,-1.5,-7],7,('hh_tight_tip','hh_closed_tip','hh_loose_shank','hh_closed_shank','hh_half_shank')),
+ **hats(.80,1.4,[None,.1,.18,.32,.36,.36,.34,.32,.28,.22],[None,.1,.22,.55,.75,.75,.7,.6,.46,.32],[None,.1,.3,.6,1.0,1.4,1.4,1.2,.9,.6],[-22,-20,-6,+2,-1,+1,+2,+1.5,-1.5,-7],7,('hh_tight_tip','hh_closed_tip','hh_loose_shank','hh_closed_shank')),
  t14=tom('tom_14',1.33,[None,.4,.44,.38,.36,.32,.28,.25,.22,.2],[-10,-10,+1,+3,-1,-1,+4,+8,+6,-6]),t15=tom('tom_15',1.28,[None,.45,.44,.38,.36,.32,.28,.25,.22,.2],[-9,-6,+2,+4,0,0,+5,+8,+6,-6],70),
  t16=tom('tom_18',1.58,[None,.5,.42,.36,.34,.32,.28,.25,.22,.2],[-7,-2,+3,+1,+1,+1,+6,+9,+7,-6],60),t18=tom('tom_18',1.36,[None,.5,.42,.36,.34,.32,.28,.25,.22,.2],[-6,0,+2,+1,+1,+1,+6,+9,+7,-6],50),
  crash=dict(L=[(U('c16','cr_edge',('cl','oh')),0,[-6,0],[hp(260),hp(220)],.92)],ring=[None,.3,.4,1.0,1.5,1.7,1.6,1.3,.9,.6],eq=[-14,-12,-6,+1,0,+1.5,+1.5,+2,+4,-2]),ride=dict(L=[(B('ride_22/rd',('cl','oh')),0,[-4,0],[hp(260),hp(220)],.98)],ring=[None,.3,.4,.9,1.4,1.6,1.5,1.2,.8,.6]),bell=dict(L=[(B('ride_22/bl',('cl','oh')),0,[-4,0],[hp(260),hp(220)],.98)],ring=[None,.3,.4,.9,1.4,1.6,1.5,1.2,.8,.6]))
