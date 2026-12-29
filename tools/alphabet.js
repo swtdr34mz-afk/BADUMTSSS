@@ -1,0 +1,10 @@
+// writes src/draw/alphabet.h from ui/font.js:  node tools/alphabet.js
+const fs = require('fs'), src = fs.readFileSync(__dirname + '/../ui/font.js', 'utf8'); const { PEN, ADV } = eval(src + ';({PEN,ADV})');
+const dots = (x1, x2) => [[0, x1, -1.7, x1 + .1, -1.5], [0, x2, -1.7, x2 + .1, -1.5]];
+PEN['\u00c4'] = [...PEN.A, ...dots(1.1, 2.9)]; PEN['\u00d6'] = [...PEN.O, ...dots(1.1, 2.9)]; PEN['\u00dc'] = [...PEN.U, ...dots(1.0, 2.8)];
+PEN['+'] = [[0, .3, 3.2, 3.1, 3.1], [0, 1.7, 1.7, 1.75, 4.7]]; PEN[':'] = [[0, .5, 2, .55, 2.3], [0, .5, 5.2, .55, 5.5]]; PEN["'"] = [[0, .7, -.2, .5, 1.5]]; PEN['('] = [[1, 1.6, -.6, .4, 2, .4, 4.2, 1.6, 6.6]]; PEN[')'] = [[1, .2, -.6, 1.4, 2, 1.4, 4.2, .2, 6.6]]; PEN['_'] = [[0, 0, 6.3, 3.8, 6.2]]; PEN[','] = [[0, .7, 5.6, .3, 7]]; PEN['#'] = [[0, 1.4, .4, .8, 5.6], [0, 3, .4, 2.4, 5.6], [0, .2, 2, 3.8, 1.9], [0, 0, 4.1, 3.6, 4]];
+PEN['\u2030'] = [[0, .2, 6, 3.2, 0], [1, .8, .3, .1, 1.1, .8, 1.9, 1.4, 1.1, .8, .3], [1, 2.9, 4.1, 2.2, 5, 2.9, 5.8, 3.5, 5, 2.9, 4.1], [1, 5.0, 4.1, 4.3, 5, 5.0, 5.8, 5.6, 5, 5.0, 4.1]];
+Object.assign(ADV, { ':': 1.8, "'": 1.6, '(': 2.6, ')': 2.6, ',': 1.9, '\u2030': 7 });
+let d = '', t = ''; let at = 0; const num = v => { const s = String(Math.round(v * 100) / 100); return s; };
+for (const ch of Object.keys(PEN)) { const from = at; for (const st of PEN[ch]) { d += `${st[0]},${(st.length - 1) / 2},${st.slice(1).map(num).join(',')}, `; at += st.length + 1; } t += `    { 0x${ch.codePointAt(0).toString(16)}, ${(ADV[ch] || 5.3).toFixed(1)}f, ${from}, ${PEN[ch].length} },\n`; }
+fs.writeFileSync(__dirname + '/../src/draw/alphabet.h', `/* The pen alphabet, made by tools/alphabet.js from ui/font.js. Every letter is a few strokes on a 4 x 6 grid: curve or not, points, x, y ... */\n#pragma once\nnamespace pen {\nstruct Letter { int code; float wide; int at, strokes; };\ninline constexpr float LINES[] = { ${d.replace(/(?<![\d.])(-?\d*\.?\d+)(?=,)/g, m => m.includes('.') ? m + 'f' : m)} 0 };\ninline constexpr Letter LETTERS[] = {\n${t}};\n}\n`);

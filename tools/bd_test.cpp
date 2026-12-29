@@ -1,0 +1,89 @@
+/* SPDX-License-Identifier: MPL-2.0
+ * Copyright (C) 2026 swtdr34mz (BADUMTSSS) */
+/* The plugin without a DAW.  bd_test            the tests
+ *                            bd_test shots      also writes the panel as pictures (shots/)
+ *                            bd_test OUT.wav KIT SECONDS [id=value ...]   renders his groove */
+#include "../src/PluginEditor.h"
+#include "../src/UserPresets.h"
+#include "../src/WindowSize.h"
+#include <cstdio>
+static int bad = 0;
+static void say(bool ok, const juce::String &t) { std::printf("%s  %s\n", ok ? "ok  " : "FAIL", t.toRawUTF8()); std::fflush(stdout); if (!ok) bad++; }
+struct Host : juce::AudioPlayHead { bool runs = false; double ppq = 0, bpm = 120; juce::Optional<PositionInfo> getPosition() const override { PositionInfo i; i.setBpm(bpm); i.setPpqPosition(ppq); i.setIsPlaying(runs); return i; } };
+struct Rig
+{
+    BadumtsssProcessor p; Host host; juce::AudioBuffer<float> b; juce::MidiBuffer m; double sr; int block; std::vector<float> L, R; float peak = 0; bool finite = true;
+    explicit Rig(double rate = 48000, int n = 256, bool buses = false) : sr(rate), block(n) { if (buses) p.enableAllBuses(); p.setPlayHead(&host); p.setRateAndBufferSizeDetails(sr, n); p.prepareToPlay(sr, n); b.setSize(juce::jmax(2, p.getTotalNumOutputChannels()), n); p.waitUntilLoaded(60000); }
+    void one() { p.processBlock(b, m); m.clear(); if (host.runs) host.ppq += block / sr * host.bpm / 60; for (int i = 0; i < block; i++) { const float x = b.getSample(0, i), y = b.getSample(1, i); finite = finite && std::isfinite(x) && std::isfinite(y); peak = juce::jmax(peak, std::abs(x), std::abs(y)); L.push_back(x); R.push_back(y); } }
+    void run(double s) { for (int i = 0; i < (int)(s * sr / block); i++) one(); }
+    void note(int n, float v, int at = 0) { m.addEvent(juce::MidiMessage::noteOn(10, n, v), at); }
+    void kit(int k) { p.setCurrentProgram(k); one(); p.waitUntilLoaded(60000); one(); }
+    float rms(double from, double to) const { double s = 0; const auto a = (size_t)(from * sr), e = juce::jmin(L.size(), (size_t)(to * sr)); for (auto i = a; i < e; i++) s += L[i] * L[i] + R[i] * R[i]; return e > a ? (float)(10 * std::log10(s / (2. * (double)(e - a)) + 1e-14)) : -140; }
+    void clear() { L.clear(); R.clear(); peak = 0; }
+    uint32_t heard(int a) const { return p.engine.heard[a].load() >> 9; }
+};
+static void png(const juce::Image &i, const juce::String &name) { auto f = juce::File::getCurrentWorkingDirectory().getChildFile("shots").getChildFile(name + ".png"); f.getParentDirectory().createDirectory(); f.deleteFile(); juce::FileOutputStream o(f); juce::PNGImageFormat().writeImageToStream(i, o); }
+/* the editor after `s` seconds of playing, painted at `scale` */
+static juce::Image look(Rig &r, double s, float scale = 1, std::function<void(BadumtsssEditor &)> with = {})
+{
+    std::unique_ptr<juce::AudioProcessorEditor> e(r.p.createEditor()); auto *b = dynamic_cast<BadumtsssEditor *>(e.get()); e->setSize(juce::roundToInt(1100 * scale), juce::roundToInt(760 * scale)); if (with) with(*b); double t = 5; for (double q = 0; q < s; q += .03) { r.run(.03); for (int a = 0; a < bd::NA; a++) { static uint32_t seen[bd::NA] {}; const uint32_t h = r.p.engine.heard[a].load(); if (h >> 9 != seen[a]) { seen[a] = h >> 9; b->panel.band.show(a, (float)(h & 255) / 255.f, (h & 256) != 0, t); } } b->panel.band.wake(t); b->panel.frame(t, .03f); t += .03; } return e->createComponentSnapshot(e->getLocalBounds(), true, 1);
+}
+int main(int c, char **v)
+{
+    juce::ScopedJuceInitialiser_GUI gui;
+    if (c > 3) {
+        Rig r(48000, 256); int k = 0; for (int i = 0; i < 5; i++) if (juce::String(v[2]) == bd::KITS[i].name) k = i; r.kit(k); for (int i = 4; i < c; i++) { const juce::String s(v[i]); for (int p = 0; p < bdp::NPARAM; p++) if (bdp::def(p).id == s.upToFirstOccurrenceOf("=", false, false)) r.p.put(p, s.fromFirstOccurrenceOf("=", false, false).getFloatValue()); }
+        r.p.toggleGroove(); r.clear(); r.run(juce::String(v[3]).getDoubleValue()); juce::File f = juce::File::getCurrentWorkingDirectory().getChildFile(v[1]); f.deleteFile(); std::unique_ptr<juce::AudioFormatWriter> w(juce::WavAudioFormat().createWriterFor(new juce::FileOutputStream(f), r.sr, 2, 24, {}, 0)); const float *ch[2] { r.L.data(), r.R.data() }; w->writeFromFloatArrays(ch, 2, (int)r.L.size()); return 0;
+    }
+    {   /* the load of a kit, the start values */
+        const double t0 = juce::Time::getMillisecondCounterHiRes(); Rig r; const double ms = juce::Time::getMillisecondCounterHiRes() - t0; say(!r.p.loading(), "a kit is there after " + juce::String(juce::roundToInt(ms)) + " ms");
+        bool good = true; for (int l = 0; l < bd::NL; l++) good = good && std::abs(r.p.value(bdp::of(l, bdp::SAG)) - bd::sagStart(0, l)) < 1e-4f; say(good && r.p.whole(bdp::AGE) == 1 && std::abs(r.p.value(bdp::PROMILLE) - 1) < 1e-4f, "just opened: DRY with its SAG, AGE OLD, PROMILLE 1.0");
+        r.run(1); say(r.peak < 1e-5f, "nothing played: silence");
+        juce::StringArray dead; for (int n = 30; n < 70; n++) if (const int a = bdp::artOf(n); a >= 0) { const uint32_t h = r.heard(a); r.clear(); r.note(n, .7f); r.run(.12); if (r.peak < .01f || (r.heard(a) == h && a != bd::A_HAT)) dead.add(juce::String(n)); r.run(.4); } say(dead.isEmpty(), "every drum note sounds" + (dead.isEmpty() ? juce::String() : ": not " + dead.joinIntoString(" ")));
+        bool round = true; for (int a = 0; a < bd::NA; a++) round = round && bdp::artOf(bdp::noteOf(a)) == a; say(round, "the groove's MIDI notes come back as the same strokes");
+    }
+    {   /* a stroke is there at once: SAG and PROMILLE 0 */
+        Rig r; for (int l = 0; l < bd::NL; l++) r.p.put(bdp::of(l, bdp::SAG), 0); r.p.put(bdp::PROMILLE, 0); r.run(.2); r.clear(); r.note(36, 1, 100); r.run(.1); size_t i = 0; while (i < r.L.size() && std::abs(r.L[i]) < .02f) i++; say((double)(i - 100) / r.sr < .006, "a sober kick without SAG comes after " + juce::String((double)(i - 100) / r.sr * 1000, 1) + " ms");
+        Rig q; q.run(.2); q.clear(); q.note(36, 1, 100); q.run(.1); size_t j = 0; while (j < q.L.size() && std::abs(q.L[j]) < .02f) j++; say((double)(j - 100) / q.sr < .015, "as it opens it comes after " + juce::String((double)(j - 100) / q.sr * 1000, 1) + " ms");
+    }
+    {   /* everything at its loudest, in every kit and state: finite, and never above the ceiling */
+        float most = 0; bool fin = true; juce::Random d(3); for (int k = 0; k < 5; k++) { Rig r(k % 2 ? 44100 : 48000, k == 3 ? 37 : 256); r.kit(k); r.p.put(bdp::VOLUME, 12); r.p.put(bdp::ROOM, 1); r.p.put(bdp::DRIVE, 1); r.p.put(bdp::PROMILLE, 3); for (int l = 0; l < bd::NL; l++) { r.p.put(bdp::of(l, bdp::LEVEL), 1); r.p.put(bdp::of(l, bdp::SAG), 1); } for (int i = 0; i < 90; i++) { if (i % 30 == 0) r.p.put(bdp::AGE, (float)(i / 30)); for (int n = 35; n < 61; n++) if (d.nextFloat() < .3f) r.note(n, d.nextFloat()); r.run(.03); } most = juce::jmax(most, r.peak); fin = fin && r.finite; }
+        say(fin && most <= .9665f, "all knobs up, notes like hail: finite, peak " + juce::String(juce::Decibels::gainToDecibels(most), 2) + " dBFS");
+        for (double sr : { 22050., 44100., 88200., 96000., 192000. }) { Rig r(sr, 128); r.p.toggleGroove(); r.run(1.5); say(r.finite && r.rms(.2, 1.5) > -30, juce::String(juce::roundToInt(sr)) + " Hz: " + juce::String(r.rms(.2, 1.5), 1) + " dB"); }
+    }
+    {   /* the groove and the song */
+        Rig r; r.p.toggleGroove(); r.run(1); say(r.rms(0, 1) > -30, "GROOVE: he plays while the song stands still"); r.p.toggleGroove(); r.run(4); r.clear(); r.run(1); say(r.peak < 1e-4f, "... and stops");
+        r.host.runs = true; r.host.ppq = 0; r.host.bpm = 100; r.p.toggleGroove(); r.clear(); const uint32_t k0 = r.heard(bd::A_KICK), s0 = r.heard(bd::A_SNARE); r.run(4 * 60. / 100 * 8 - .02); const int kicks = (int)(r.heard(bd::A_KICK) - k0), sn = (int)(r.heard(bd::A_SNARE) - s0); int wk = 0, ws = 0; for (int b = 0; b < 8; b++) for (auto &row : bd::G_DRY[b].rows) if (row.steps) for (int i = 0; i < 16; i++) if (row.steps[i] != '.') { wk += row.art == bd::A_KICK; ws += row.art == bd::A_SNARE; }
+        say(std::abs(kicks - wk) <= 1 && std::abs(sn - ws) <= 1, "he follows the song: " + juce::String(kicks) + " of " + juce::String(wk) + " kicks, " + juce::String(sn) + " of " + juce::String(ws) + " snares in eight bars"); r.host.runs = false; r.run(3); r.clear(); r.run(1); say(r.peak < 1e-4f && r.p.waits(), "the song stops: he stops too and waits"); r.host.runs = true; r.run(1); say(r.peak > .05f, "the song goes on: so does he");
+        r.host.ppq = 8; const uint32_t c0 = r.heard(bd::A_CRASH); r.host.ppq = 0; r.run(.2); say(r.heard(bd::A_CRASH) == c0 + 1, "a jump back to the start: one crash");
+    }
+    {   /* PROMILLE on straight notes of the song: when they really sound */
+        for (float x : { 0.f, 1.f, 3.f }) { Rig r(48000, 64); for (int l = 0; l < bd::NL; l++) r.p.put(bdp::of(l, bdp::SAG), 0); r.p.put(bdp::PROMILLE, x); r.host.bpm = 88; r.host.runs = true; r.run(.1); r.host.ppq = 0; std::vector<double> late[3]; const double step = 60 / 88. / 4; uint32_t h[3] { r.heard(bd::A_KICK), r.heard(bd::A_SNARE), r.heard(bd::A_HAT) }; const int art[3] { bd::A_KICK, bd::A_SNARE, bd::A_HAT }, note[3] { 36, 38, 42 }; double t = 0, sent[3] { -1, -1, -1 }; int next = 0;
+            for (int i = 0; i < (int)(16 * step * 4 * 48000 / 64); i++) { while (next * step < t + 64 / 48000. && next < 64) { const int at = juce::jmax(0, (int)((next * step - t) * 48000)), s = next % 16; auto go = [&](int w, float vel) { r.note(note[w], vel, at); sent[w] = next * step; }; if (s % 2 == 0) go(2, .5f); if (s == 4 || s == 12) go(1, .9f); if (s == 0 || s == 7 || s == 10) go(0, .9f); next++; } r.one(); t += 64 / 48000.; for (int w = 0; w < 3; w++) if (const uint32_t n = r.heard(art[w]); n != h[w]) { h[w] = n; late[w].push_back((t - sent[w]) * 1000); } }
+            auto mean = [](const std::vector<double> &q) { double s = 0; for (double a : q) s += a; return q.empty() ? -1 : s / (double)q.size(); }; const double k = mean(late[0]), s = mean(late[1]), hh = mean(late[2]); const juce::String t2 = "PROMILLE " + juce::String(x, 1) + ": kick " + juce::String(juce::roundToInt(k)) + ", snare " + juce::String(juce::roundToInt(s)) + ", hats " + juce::String(juce::roundToInt(hh)) + " ms behind the grid"; say(x == 0 ? k < 3 && s < 3 && hh < 3 : s < hh && hh < k, t2); }
+    }
+    {   /* kits: change them while he plays, quickly */
+        Rig r; r.p.toggleGroove(); r.run(.5); for (int i = 0; i < 12; i++) { r.p.setCurrentProgram((i * 3) % 5); r.run(.05); juce::Thread::sleep(i % 3 * 40); } r.p.setCurrentProgram(4); r.p.waitUntilLoaded(60000); r.run(.3); r.clear(); r.run(1); say(r.finite && r.rms(0, 1) > -30 && r.p.engine.kitIndex() == 4, "kits changed twelve times while he plays: still playing, the last one is there");
+        float lo = 0, hi = -99; for (int k = 0; k < 5; k++) { Rig q; q.kit(k); q.p.toggleGroove(); q.clear(); q.run(10); const float d = q.rms(0, 10); lo = juce::jmin(lo, d); hi = juce::jmax(hi, d); } say(hi - lo < 2, "the five kits are equally loud: " + juce::String(lo, 1) + " to " + juce::String(hi, 1) + " dB");
+    }
+    {   /* a project, a kit of one's own */
+        Rig a, b; juce::MemoryBlock m; a.p.setCurrentProgram(2); a.p.put(bdp::of(bd::CRASH, bdp::TUNE), -3); a.p.put(bdp::AGE, 2); a.p.sel = bd::RIDE; a.p.getStateInformation(m); b.p.setStateInformation(m.getData(), (int)m.getSize()); b.run(.1); b.p.waitUntilLoaded(60000); say(b.p.whole(bdp::KIT) == 2 && b.p.whole(bdp::AGE) == 2 && std::abs(b.p.value(bdp::of(bd::CRASH, bdp::TUNE)) + 3) < .01f && b.p.sel == bd::RIDE, "the project brings everything back");
+        const auto n = userpresets::save(a.p, "test kit", {}); b.p.setCurrentProgram(0); say(n.isNotEmpty() && userpresets::load(b.p, n) && b.p.whole(bdp::KIT) == 2 && std::abs(b.p.value(bdp::of(bd::CRASH, bdp::TUNE)) + 3) < .01f, "a kit of one's own: saved and loaded"); userpresets::file(n).deleteFile();
+        const auto f = a.p.writeGroove(juce::File::getSpecialLocation(juce::File::tempDirectory)); juce::FileInputStream in(f); juce::MidiFile mf; say(f.existsAsFile() && mf.readFrom(in) && mf.getTrack(0)->getNumEvents() > 60, "the groove as a MIDI file"); f.deleteFile();
+    }
+    {   /* outputs of their own */
+        Rig r(48000, 256, true); r.p.put(bdp::OUTS, 1); r.run(.1); r.note(38, .9f); float snare = 0, kick = 0, room = 0; r.clear(); for (int i = 0; i < 60; i++) { r.one(); snare = juce::jmax(snare, r.b.getMagnitude(2 + 2 * bd::SNARE, 0, r.block)); kick = juce::jmax(kick, r.b.getMagnitude(2 + 2 * bd::KICK, 0, r.block)); room = juce::jmax(room, r.b.getMagnitude(2 + 2 * bd::NL, 0, r.block)); } say(snare > .1f && kick < 1e-5f && room > .005f && r.peak < 1e-4f, "SPLIT: the snare on its own output, the room on its own, nothing in the mix");
+        r.run(3); r.p.put(bdp::OUTS, 0); r.run(.1); r.clear(); r.note(38, .9f); r.run(.2); say(r.peak > .1f, "MIX: back in the mix");
+    }
+    {   /* a cymbal choked by hand */
+        Rig r; r.note(49, .9f); r.run(.3); r.clear(); r.m.addEvent(juce::MidiMessage::aftertouchChange(10, 49, 100), 0); r.run(1); Rig q; q.note(49, .9f); q.run(.3); q.clear(); q.run(1); say(r.rms(.4, .9) < q.rms(.4, .9) - 12, "pressure on the key chokes the crash");
+    }
+    {   /* the load while he plays */
+        Rig r; r.p.toggleGroove(); r.run(.5); const double t0 = juce::Time::getMillisecondCounterHiRes(); r.run(8); const double pc = (juce::Time::getMillisecondCounterHiRes() - t0) / 80; say(pc < 12, "his groove: " + juce::String(pc, 1) + " % of a core"); Rig q; q.run(2); const double t1 = juce::Time::getMillisecondCounterHiRes(); q.run(8); say((juce::Time::getMillisecondCounterHiRes() - t1) / 80 < .5, "nothing played: " + juce::String((juce::Time::getMillisecondCounterHiRes() - t1) / 80, 2) + " %");
+    }
+    {   /* the window */
+        Rig r; { std::unique_ptr<juce::AudioProcessorEditor> e(r.p.createEditor()); const auto a = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea; say(e->getWidth() <= 1100 && e->getWidth() <= a.getWidth() * .93 && e->getHeight() <= a.getHeight() * .93, "the first window: " + juce::String(e->getWidth()) + " x " + juce::String(e->getHeight())); e->setSize(770, 532); } { std::unique_ptr<juce::AudioProcessorEditor> e(r.p.createEditor()); say(std::abs(e->getWidth() - 770) <= 2, "its size is kept"); } r.p.uiScale = 9; { std::unique_ptr<juce::AudioProcessorEditor> e(r.p.createEditor()); const auto a = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea; say(e->getWidth() <= a.getWidth() && e->getHeight() <= a.getHeight(), "a giant size from elsewhere still fits the screen"); }
+        if (c > 1) { r.p.uiScale = 1; r.p.toggleGroove(); png(look(r, 2.42), "groove"); r.kit(1); r.p.put(bdp::PROMILLE, 2.8f); r.p.put(bdp::DRIVE, .7f); r.p.put(bdp::AGE, 2); png(look(r, 1.9), "drunk"); r.p.toggleGroove(); r.kit(0); r.p.put(bdp::PROMILLE, 1); r.p.put(bdp::DRIVE, .2f); r.p.put(bdp::AGE, 1); r.run(3); png(look(r, .3), "panel"); png(look(r, .3, .6f), "small"); png(look(r, .3, 1.8f), "large"); }
+    }
+    std::printf(bad ? "%d FAILED\n" : "all good\n", bad); return bad ? 1 : 0;
+}
