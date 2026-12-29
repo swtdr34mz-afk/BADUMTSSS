@@ -26,6 +26,7 @@ class Hand:                                                              # a slo
     def __init__(s,seed): s.r=np.random.default_rng(seed); s.x=0.
     def __call__(s): s.x=.86*s.x+.51*s.r.normal(); return float(np.clip(s.x,-2,2))
 DULL={'kick':(7000,3400),'snare':(9000,4800),'hat':(8500,4600),'tom':(6500,3600),'crash':(8000,4400),'ride':(8000,4400),'china':(8000,4400)}
+ROOM_RT=(.5,.62,.62,.56,.46,.37,.28,.19,.12,.08); ROOM_EQ=(-8,-3,0,0,-2,-5,-10,-16,-23,-30)      # the dark little room: seconds and dB per octave
 SMEAR=(900,1500,2300,3300,4600,6200)                                     # all-pass steps: the edge of every stroke runs a little, nothing is doubled
 def age_lane(x,o,age):                                                   # worn heads and greasy metal: the top is gone, the body stays
     if not age: return x
@@ -34,7 +35,7 @@ def allpass(x,f,q=1.1): w=2*np.pi*f/SR; al=np.sin(w)/(2*q); c=np.cos(w); b=np.ar
 def age_mix(m,age):                                                      # old tape: loud treble gives up first
     for f in SMEAR[:3*age]: m=allpass(m,f)
     return m
-def play(lib,ev,dur,amount=AMOUNT,room=-15.5,dirt=1.5,seed=5,off=False,age=1):
+def play(lib,ev,dur,amount=AMOUNT,room=-15.5,dirt=1.5,seed=5,off=False,age=1,rts=ROOM_RT,tilt=ROOM_EQ,size=.9):
     n=int(dur*SR); rng=np.random.default_rng(seed); hands={o:Hand(seed+i) for i,o in enumerate(P)}; loose=Hand(99); bus={o:np.zeros((n,2)) for o in P}; snd=np.zeros((n,2)); H=[]; last={}
     for t,k,v in sorted(ev):
         a={'h_t':'hat','h_c':'hatc','h_h':'hato','h_l':'hatc','h_f':'hatf'}.get(k,k); o=OWN[a]; p=P[o]; s=0 if off else amount[o]; d=hands[o]()
@@ -55,7 +56,7 @@ def play(lib,ev,dur,amount=AMOUNT,room=-15.5,dirt=1.5,seed=5,off=False,age=1):
         if q>.05: b=int(t*SR); u=np.arange(min(n-b,int(1.2*SR)))/SR; pull[b:b+len(u)]=np.maximum(pull[b:b+len(u)],q*(1-np.exp(-u/.012))*np.exp(-np.maximum(0,u-.045)/.17))
     if not off: bus={o:age_lane(bus[o],o,age) for o in P}
     dry_=sum(bus[o]*db(-pull*P[o]['give']*1.5)[:,None] for o in P)
-    ir=mix.room_ir(rts=(.5,.62,.62,.56,.46,.37,.28,.19,.12,.08),tilt=(-8,-3,0,0,-2,-5,-10,-16,-23,-30)); R=np.stack([fftconvolve(snd[:,j],ir[:,j])[:n] for j in(0,1)],1)*db(-pull*.8)[:,None]; R=tape(R,6)
+    ir=mix.room_ir(rts=rts,tilt=tilt,L=size); R=np.stack([fftconvolve(snd[:,j],ir[:,j])[:n] for j in(0,1)],1)*db(-pull*.8)[:,None]; R=tape(R,6)
     if not off: R=eq(R,('lp',(5200,3400,2400)[age]))
     m=dry_+R*db(room); par,_=comp(eq(m,('hp',60),('lp',3800)),-34,8,.004,.12,12); m=m+tape(par,11)*db(-14)*dirt*.8
     m,gr=comp(m,-13,1.8,.018,.16,1); e=0 if off else (0,7,10)[age]; m=age_mix(m,0 if off else age); m=eq(tape(eq(m,('ls',95,.7,.5),('hs',2600,.6,e)),6+2*dirt),('hs',2600,.6,-e)); m=eq(m,('hp',27),('pk',3300,.7,-1),('hs',8000,.7,-2),('lp',13500))

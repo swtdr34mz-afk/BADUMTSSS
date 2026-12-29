@@ -215,7 +215,7 @@ function strip() {
 }
 function top() {
   pen([48, 30, 36, 41, 48, 52], { w: hover === 'prev' ? 5 : 3.6, s: 240 }); const w = penWidth(KITS[kit], 22); write(KITS[kit], 66, 41, 22, { s: 53 }); pen([84 + w, 30, 96 + w, 41, 84 + w, 52], { w: hover === 'next' ? 5 : 3.6, s: 241 });
-  write(kit ? 'NOT DRAWN YET' : 'KIT 1/5', 66, 69, 11.5, { s: 54, col: DIM });
+  write(Snd.ctx && Snd.shown !== KITS[kit].toLowerCase() ? 'LOADING' : `KIT ${kit + 1}/5`, 66, 69, 11.5, { s: 54, col: DIM });
   ring(1052, 42, 17, 17, { w: 2.8, s: 242 }); write('?', 1053, 42, 17, { mid: 1, s: 55 });
   pen([994, 32, 996, 50, 1000, 54, 1012, 54, 1016, 50, 1018, 32], { closed: 1, w: 2.8, s: 243 }); arc(1018, 41, 8, 7, -1.4, 1.5, { w: 2.6, s: 244 }); for (const q of [1001, 1010]) pen([q, 27, q + 3, 23, q - 1, 19, q + 2, 15], { curve: 1, w: 2, s: q });
   write('SWTDR34MZ', 968, 585, 11, { s: 56, col: DIM });
@@ -265,7 +265,7 @@ const where = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - 
 cv.addEventListener('pointerdown', e => { cv.focus({ preventScroll: true }); const [x, y] = where(e), u = under(x, y); Snd.start(); if (!u) return; e.preventDefault();
   if (u.knob && u.knob.sw) { const d = y - u.knob.y; set(u.knob, Math.abs(d) < 9 ? (Snd.mix.AGE + 1) % 3 : d < 0 ? 0 : 2); }
   else if (u.knob) { if (e.detail === 2 || now - tipT < .3 && drag0 === u.knob) set(u.knob, u.knob.def ?? Snd.START[sel]); tipT = now; drag0 = u.knob; drag = { k: u.knob, y, v: get(u.knob) }; cv.setPointerCapture(e.pointerId); }
-  else if (u.id === 'play') Groove.toggle(); else if (u.id === 'prev' || u.id === 'next') kit = (kit + (u.id === 'next' ? 1 : 4)) % 5; else hit(u.n, .88); });
+  else if (u.id === 'play') Groove.toggle(); else if (u.id === 'prev' || u.id === 'next') { kit = (kit + (u.id === 'next' ? 1 : 4)) % 5; Snd.use(KITS[kit].toLowerCase()).catch(() => 0); } else hit(u.n, .88); });
 let drag0 = null;
 cv.addEventListener('pointermove', e => { const [x, y] = where(e); if (drag) { set(drag.k, drag.v + (drag.y - y) / (e.shiftKey ? 700 : 170)); return; } const u = under(x, y); hover = u && u.id; cv.style.cursor = u ? (u.knob ? 'ns-resize' : 'pointer') : 'default'; });
 for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => drag = null);

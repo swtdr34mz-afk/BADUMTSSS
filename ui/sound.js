@@ -1,7 +1,7 @@
 /* Sound of the preview: one file with all hits, the knobs, and SAG: every drum gives way in its own manner.
-   The numbers in kit.json (sag) are the same table the plugin will use. */
+   Every kit brings its own strokes, its own room and its own SAG (kit-*.json, the same tables the plugin will use). */
 const Snd = {
-  ctx:null, ready:false, last:{}, open:null, off:0, hand:{}, foot:0,
+  ctx:null, ready:false, last:{}, open:null, off:0, hand:{}, foot:0, name:'dry', have:{},
   mix:{ROOM:.4, HAUDRAUF:.2, VOLUME:.75, AGE:1},                /* AGE: 0 new, 1 old, 2 dead */
   piece:{},                                                    /* name -> {LEVEL,TUNE,DAMP,SAG} */
   START:{ kick:.55, snare:.7, hat:.8, t14:.7, t15:.7, t18:.7, crash:.6, ride:.6, china:.6 },
@@ -24,22 +24,29 @@ const Snd = {
     for (const [f, a] of [[.47, .0011], [.83, .0006], [6.3, .000035]]) { const o = c.createOscillator(), d = g(0); o.frequency.value = f; o.connect(d).connect(tape.delayTime); o.start(); this.wow.push([d, a]); }
     this.out.connect(tape).connect(lim).connect(c.destination);
     this.knobs();
-    return this.loading = (async () => {
-      const [j, a] = await Promise.all([fetch('kit.json').then(r => r.json()), fetch('kit.mp3').then(r => r.arrayBuffer())]);
-      this.kit = j; this.buf = await c.decodeAudioData(a);
-      const d = this.buf.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .15) i++;   /* the click at .1 s shows how much silence the decoder added */
-      this.off = i / this.buf.sampleRate - j.mark;
-      const sr = this.buf.sampleRate, [at, len, peak] = j.ir, ir = c.createBuffer(2, Math.floor(len * sr), sr);
-      for (let ch = 0; ch < 2; ch++) { const from = this.buf.getChannelData(ch), to = ir.getChannelData(ch), o = Math.round((at + this.off) * sr); for (let k = 0; k < to.length; k++) to[k] = (from[o + k] || 0) * peak; }
-      this.room.buffer = ir; this.ready = true; this.knobs();
-    })();
+    return this.loading = this.use(this.name);
+  },
+  fetch(n){                                                                                  /* one kit, loaded once */
+    return this.have[n] ||= (async () => {
+      const [kit, a] = await Promise.all([fetch(`kit-${n}.json`).then(r => r.json()), fetch(`kit-${n}.mp3`).then(r => { if (!r.ok) throw Error(n); return r.arrayBuffer(); })]);
+      const c = this.ctx, buf = await c.decodeAudioData(a), d = buf.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .15) i++;   /* the click at .1 s shows how much silence the decoder added */
+      const off = i / buf.sampleRate - kit.mark, sr = buf.sampleRate, [at, len, peak] = kit.ir, ir = c.createBuffer(2, Math.floor(len * sr), sr);
+      for (let ch = 0; ch < 2; ch++) { const from = buf.getChannelData(ch), to = ir.getChannelData(ch), o = Math.round((at + off) * sr); for (let k = 0; k < to.length; k++) to[k] = (from[o + k] || 0) * peak; }
+      return { kit, buf, off, ir };
+    })().catch(e => { delete this.have[n]; throw e; });
+  },
+  async use(n){                                                                              /* change the kit; the old one plays until the new one is there */
+    this.name = n; if (!this.ctx) return; const s = await this.fetch(n); if (this.name !== n) return;
+    this.kit = s.kit; this.buf = s.buf; this.off = s.off; this.room.buffer = s.ir; this.last = {}; this.shown = n;
+    for (const k in this.START) { this.START[k] = s.kit.sag[k].amount; this.piece[k] = undefined; }                /* a kit opens with its own knobs */
+    this.ready = true; this.knobs();
   },
   sagAll(){ const s = Object.keys(this.START); return s.reduce((a, k) => a + this.of(k).SAG, 0) / s.length; },
   knobs(){
     if (!this.ctx) return; const t = this.ctx.currentTime, m = this.mix, h = m.HAUDRAUF;
     this.pre.gain.setTargetAtTime(.8 + 9 * h * h, t, .02);
     this.post.gain.setTargetAtTime(1.18 / (1 + 2.3 * h * h + .5 * h), t, .02);
-    this.send.gain.setTargetAtTime(m.ROOM < .01 ? 0 : Math.pow(10, (-15.5 + (m.ROOM - .4) * 30) / 20), t, .02);
+    this.send.gain.setTargetAtTime(m.ROOM < .01 ? 0 : Math.pow(10, ((this.kit ? this.kit.room : -15.5) + (m.ROOM - .4) * 30) / 20), t, .02);
     this.out.gain.setTargetAtTime(m.VOLUME * m.VOLUME * 1.25, t, .02);
     for (const [d, a] of this.wow) d.gain.setTargetAtTime(a * this.sagAll() / .7 * [0, .5, 1][m.AGE], t, .2);
     if (!this.ready) return; const A = this.kit.age, y = m.AGE;                                 /* AGE: the top goes, the edge of every stroke runs, loud treble gives up first. Nothing is doubled */
