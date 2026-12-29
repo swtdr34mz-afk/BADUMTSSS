@@ -76,7 +76,7 @@ void Panel::frame(double t, float dt)
 }
 void Panel::timerCallback()
 {
-    if (!isShowing()) return; const double t = seconds() - began; listen(t); if (says.isNotEmpty() && t > note) says = {}; const auto v = view(); const double gap = t - last, want = band.busy(t, v) ? (cost > 7 ? .030 : .014) : band.sleeps() ? .2 : .125; if (gap < want && last > 0) return; const float dt = (float)juce::jlimit(.001, .2, last > 0 ? gap : .016); last = t; frame(t, dt);
+    if (!isShowing()) return; const double t = seconds() - began; listen(t); if (says.isNotEmpty() && t > note) says = {}; const auto v = view(); const double gap = t - last, want = band.busy(t, v) ? (cost > 9.5 ? .030 : .014) : band.sleeps() ? .2 : .125; if (gap < want && last > 0) return; const float dt = (float)juce::jlimit(.001, .2, last > 0 ? gap : .016); last = t; frame(t, dt);
 }
 void Panel::paint(juce::Graphics &g)
 {
