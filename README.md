@@ -1,6 +1,6 @@
 # BADUMTSSS
 
-A drum kit, and somebody who plays it. The whole window is one pen drawing: hit a drum and it lights up, press GROOVE and he plays.
+A drum kit, and somebody who plays it. The whole window is one pen drawing: hit a drum and it lights up, press GROOVE and he plays. The faster the song, the bigger his show.
 
 - Five kits: DRY, HALL, DARK, HARD, SNAP
 - **SAG** for every drum: the stroke lands late, the skin starts sharp and sinks, a hard kick drags the hats down. Not a compressor
