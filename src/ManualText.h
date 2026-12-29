@@ -17,7 +17,7 @@ static const swtd::ManLine kManual[] = {
     { 'H', "AGE, ROOM, HAUDRAUF", "" },
     { 'R', "AGE", "NEW, OLD or DEAD: worn heads, greasy cymbals, a tape machine that has seen better days. The older, the darker." },
     { 'R', "ROOM", "The room of the kit. HALL has the big one." },
-    { 'R', "HAUDRAUF", "The whole kit into the tape. The level stays, everything else does not." },
+    { 'R', "HAUDRAUF", "The whole kit into the tape. The level stays, everything else does not. You can see it, too: the further up, the higher he swings." },
     { 'H', "Outputs", "" },
     { 'P', "Click the kit's name, OUTPUTS, SPLIT: every drum and the room go to outputs of their own, as far as your DAW has switched them on. The rest stays in the mix.", "" },
     { 'H', "Your own kits", "" },
