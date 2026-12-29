@@ -4,6 +4,7 @@
 **Nächster Schritt:** nichts offen. In einer echten DAW noch nicht ausprobiert: das Ziehen des Wortes GROOVE in die Spur, Show und Schlaf mit laufendem Song.
 
 **Entscheidungen**
+- Gehört zu den Instrumenten, nicht zu den Drum-Machines (29.12.2026): Homepage, Manual-Übersicht, P0RT4L und D4WN (`shelf` in `swtd-card.json`). `kind` bleibt `drums`, daran erkennt D4WN das Schlagzeug.
 - Kritzelzeichnung weiß auf schwarz, Trommler mit Glatze und Ziegenbart, ganzes Schlagzeug, Gespieltes blitzt auf. HAUDRAUF = der große Regler.
 - SAG gehört zum Spielen, nicht zum Klang, ist kein Kompressor. Jede Trommel hat ihren eigenen Regler und ihre eigene Art (Tabelle in `dsp/tables.h`).
 - AGE: NEW, OLD (Start), DEAD. Nie doppelte oder verstimmte Kopien, nichts darf klappern oder rasseln. Gesamtklang nicht hell, DRY ist der Maßstab.
