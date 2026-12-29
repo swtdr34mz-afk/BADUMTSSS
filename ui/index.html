@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BADUMTSSS Vorschau</title>
+<meta name="claude:search" content="Playable preview of BADUMTSSS, a drum plugin drawn as a white pen doodle on black. A scribbled drummer sits behind a full kit and hits whatever is played: click the drums, use the keyboard or start the groove. Knobs for room, drive, tuning and damping work.">
+<style>
+/* one pen, one colour: white line on black. Everything on the panel is drawn by code, letters included. */
+:root{color-scheme:dark;--bg:#060606;--ink:#f6f5f1;--dim:#9a9892}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Patrick Hand",ui-rounded,"Comic Sans MS",sans-serif;overflow-x:clip;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px}
+canvas{display:block;width:min(100%,calc((100vh - 96px)*1.4474),1240px);aspect-ratio:1100/760;touch-action:none;cursor:pointer;outline:none}
+canvas:focus-visible{outline:2px dashed var(--dim);outline-offset:4px}
+p{margin:0;color:var(--dim);max-width:72ch;text-align:center;font-size:17px;padding:0 8px}
+b{color:var(--ink);font-weight:400}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap">
+</head><body>
+<canvas id="c" tabindex="0" role="img" aria-label="Kritzel-Schlagzeuger hinter einem kompletten Schlagzeug. Trommeln und Becken lassen sich anklicken."></canvas>
+<p id="hint">Trommeln anklicken oder Tasten: <b>A</b> Kick, <b>S</b> Snare, <b>D</b> Rimshot, <b>F</b> Hi-Hat zu, <b>G</b> offen, <b>H J K</b> Toms, <b>L</b> Crash, <b>P</b> Ride, <b>O</b> China, <b>Leertaste</b> Groove</p>
+<script src="font.js"></script>
+<script src="sound.js"></script>
+<script src="panel.js"></script>
+</body></html>
