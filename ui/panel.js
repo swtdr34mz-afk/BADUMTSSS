@@ -59,8 +59,8 @@ const P = {                                                     /* at: where the
 };
 for (const k in P) Object.assign(P[k], { f:0, v:0, at:-9, name:P[k].name || k.toUpperCase(), side:1 });
 P.hat.name = 'HI-HAT';
-const WORD = { snare:'BA', rim:'KLACK', stick:'TOCK', hat:'TS', hatopen:'TSSS', hatfoot:'TS', t14:'DUM', t15:'DUM', t18:'DOMM', crash:'TSSSS', ride:'DING', bell:'PLING', china:'KSSH' };
-const OF = { rim:'snare', stick:'snare', hatopen:'hat', hatfoot:'hat', bell:'ride' }, ROW = { snare:0, kick:1, t14:1, t15:1, t18:1 };
+const WORD = { snare:'BA', rim:'KLACK', stick:'TOCK', hat:'TS', hatloose:'TSS', hatopen:'TSSS', hatfoot:'TS', t14:'DUM', t15:'DUM', t18:'DOMM', crash:'TSSSS', ride:'DING', bell:'PLING', china:'KSSH' };
+const OF = { rim:'snare', stick:'snare', hatopen:'hat', hatloose:'hat', hatfoot:'hat', bell:'ride' }, ROW = { snare:0, kick:1, t14:1, t15:1, t18:1 };
 const rows = [0, 0, 0];
 let sel = 'snare', hover = null, words = [], openAt = -9, excited = 0, gaze = [0, 0], lastAny = 0;
 
@@ -210,7 +210,7 @@ function knob(k, i) {
 function strip() {
   pen([26, 602, 300, 605, 640, 601, 1074, 604], { curve: 1, w: 2.6, s: 230 }); pen([250, 624, 252, 738], { w: 2, col: DIM, s: 231 }); pen([664, 624, 662, 738], { w: 2, col: DIM, s: 232 });
   ring(80, 676, 30, 30, { fill: BG, w: hover === 'play' ? 4 : 3, s: 233 }); Groove.on ? pen([70, 666, 90, 666, 90, 686, 70, 686], { closed: 1, fill: INK, s: 234 }) : pen([72, 661, 95, 676, 72, 691], { closed: 1, fill: INK, s: 235 });
-  write('GROOVE', 122, 664, 17, { s: 50 }); write('92 BPM', 123, 692, 12.5, { s: 51, col: DIM });
+  write('GROOVE', 122, 664, 17, { s: 50 }); write(`${Snd.kit ? Snd.kit.bpm : 92} BPM`, 123, 692, 12.5, { s: 51, col: DIM });
   write(P[sel].name, 443, 627, 17, { mid: 1, s: 52 }); KNOB.forEach(knob);
 }
 function top() {
@@ -236,12 +236,15 @@ function hit(name, v) {
   if (P[k].hit && name !== 'hatfoot') { const i = choose(k, now, ARM.map(a => a.last)); ARM[i].last = { t: now + d, k, v }; }
   sel = k; if (d > .012) setTimeout(() => show(name, v), d * 1000); else show(name, v);
 }
-const KIND = { h_t:'hat', h_c:'hat', h_h:'hatopen', h_f:'hatfoot' };
+const KIND = { h_t:'hat', h_c:'hat', h_l:'hatloose', h_h:'hatopen', h_f:'hatfoot' };
 const Groove = { on:false, t0:0, len:1, ev:null, i:0, s:0, n:0,
   time: () => Snd.ctx.currentTime - (Snd.ctx.outputLatency || 0), pos(){ const t = this.time() - this.t0; return ((t % this.len) + this.len) % this.len; },
   async toggle(){ if (this.on) { this.on = false; return; } await Snd.start(); wake();
-    if (!this.ev) { this.len = Snd.kit.len; this.ev = Snd.kit.groove.map(([t, n, v]) => ({ t: Math.max(0, t), n: KIND[n] || n, v })); const st = [{ t:-9 }, { t:-9 }]; for (const e of this.ev) { e.k = OF[e.n] || e.n; if (P[e.k].hit && e.n !== 'hatfoot') ARM[choose(e.k, e.t, st)].list.push(e); } }
-    this.t0 = Snd.ctx.currentTime + .12; this.s = 0; this.q = []; this.on = true; this.pump(); },
+    this.load(); this.begin(); },
+  /* every kit has its own groove */
+  load(){ if (this.kit === Snd.kit) return; this.kit = Snd.kit; for (const a of ARM) a.list = [];
+    this.len = Snd.kit.len; this.ev = Snd.kit.groove.map(([t, n, v]) => ({ t: Math.max(0, t), n: KIND[n] || n, v })); const st = [{ t:-9 }, { t:-9 }]; for (const e of this.ev) { e.k = OF[e.n] || e.n; if (P[e.k].hit && e.n !== 'hatfoot') ARM[choose(e.k, e.t, st)].list.push(e); } },
+  begin(){ this.t0 = Snd.ctx.currentTime + .12; this.s = 0; this.q = []; if (!this.on) { this.on = true; this.pump(); } },
   at(i){ const n = this.ev.length; return this.t0 + Math.floor(i / n) * this.len + this.ev[i % n].t; },
   pump(){ if (!this.on) return; const c = Snd.ctx.currentTime; while (this.at(this.s) < c + .3) { const e = this.ev[this.s % this.ev.length], t = this.at(this.s++) + (e.d = Snd.late(e.k, e.v)); Snd.play(e.n, e.v, t, e.k); this.q.push([t, e.n, e.v]); } this.q.sort((a, b) => a[0] - b[0]); setTimeout(() => this.pump(), 40); },
   look(){ const t = this.time(); while (this.q.length && this.q[0][0] <= t) { const [, n, v] = this.q.shift(); show(n, v); } } };
@@ -265,7 +268,7 @@ const where = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - 
 cv.addEventListener('pointerdown', e => { cv.focus({ preventScroll: true }); const [x, y] = where(e), u = under(x, y); Snd.start(); if (!u) return; e.preventDefault();
   if (u.knob && u.knob.sw) { const d = y - u.knob.y; set(u.knob, Math.abs(d) < 9 ? (Snd.mix.AGE + 1) % 3 : d < 0 ? 0 : 2); }
   else if (u.knob) { if (e.detail === 2 || now - tipT < .3 && drag0 === u.knob) set(u.knob, u.knob.def ?? Snd.START[sel]); tipT = now; drag0 = u.knob; drag = { k: u.knob, y, v: get(u.knob) }; cv.setPointerCapture(e.pointerId); }
-  else if (u.id === 'play') Groove.toggle(); else if (u.id === 'prev' || u.id === 'next') { kit = (kit + (u.id === 'next' ? 1 : 4)) % 5; Snd.use(KITS[kit].toLowerCase()).catch(() => 0); } else hit(u.n, .88); });
+  else if (u.id === 'play') Groove.toggle(); else if (u.id === 'prev' || u.id === 'next') { kit = (kit + (u.id === 'next' ? 1 : 4)) % 5; Snd.use(KITS[kit].toLowerCase()).then(() => { if (Groove.on && Snd.kit && Snd.kit !== Groove.kit) { Groove.load(); Groove.begin(); } }).catch(() => 0); } else hit(u.n, .88); });
 let drag0 = null;
 cv.addEventListener('pointermove', e => { const [x, y] = where(e); if (drag) { set(drag.k, drag.v + (drag.y - y) / (e.shiftKey ? 700 : 170)); return; } const u = under(x, y); hover = u && u.id; cv.style.cursor = u ? (u.knob ? 'ns-resize' : 'pointer') : 'default'; });
 for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => drag = null);

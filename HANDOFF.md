@@ -18,6 +18,7 @@
 - Alle Lagen eines Schlags auf denselben Ton stimmen, sonst schwebt es und klingt locker.
 - Hats extrem breit, nicht kristallklar. Kick groß mit leichtem Tom-Charakter. Snare groß und fast assig.
 - Regler: LEVEL/TUNE/DAMP/SAG je Teil, AGE, ROOM, HAUDRAUF (Druck und Dreck), VOLUME. Groove-Teil soll BUMMTSCHAK heißen (Vorschlag).
+- Jedes Kit hat seinen eigenen, selbst geschriebenen Groove (`grooves.py`, DRY: `demo.json`). Keine Grooves aus anderen Plugins übernehmen, auch nicht abgeschrieben.
 - Klang: nur CC0-Aufnahmen. Nichts aus anderen Plugins oder Libraries ins Repo, auch keine Referenzaufnahmen.
 - Ziel: fett, tief, dunkler kurzer Raum, etwas dreckig. Snare-Grundton um 180 Hz. Hall nie hell.
 
