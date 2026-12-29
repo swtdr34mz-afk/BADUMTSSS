@@ -1,0 +1,13 @@
+{
+  "swtdCard": 1,
+  "plugin": "BADUMTSSS",
+  "shelf": "DRUM",
+  "kind": "drums",
+  "tile": { "code": "BDMT", "name": "BADUMTSSS", "body": "#060606", "accent": "#f6f5f1" },
+  "pitch": "none",
+  "tip": {
+    "roles": ["drums"],
+    "genres": ["hiphop"],
+    "text": "BADUMTSSS has a drummer in it. Press GROOVE, turn PROMILLE up and he starts to stagger; it works on the drum notes in your song too."
+  }
+}
