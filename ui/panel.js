@@ -81,6 +81,7 @@ function cymbalAt(k) {
   if (k === 'china') { ring(p.x, y, p.rx * .78, p.ry * .72, { rot, col: c, w: 2.2, s: 5 }); for (const u of [-1, 1]) { const ex = p.x + u * p.rx * Math.cos(rot), ey = y + u * p.rx * Math.sin(rot); pen([ex, ey, ex + u * 7, ey - 9], { w: 3, s: 3 + u }); } }
   else { arc(p.x, y, p.rx * .76, p.ry * .72, .25, 1.5, { rot, col: c, w: 2, s: 11 }); arc(p.x, y, p.rx * .52, p.ry * .5, 1.7, 2.9, { rot, col: c, w: 2, s: 12 }); arc(p.x, y, p.rx * .7, p.ry * .68, 3.5, 4.2, { rot, col: c, w: 1.8, s: 13 }); }
   arc(p.x, y - 2, p.rx * .2, p.ry * .75, 3.1, 6.3, { rot, col: c, w: 2.4, s: 14 });
+  if (Snd.mix.AGE > 1) { const u = k === 'crash' ? -1 : 1, C = Math.cos(rot), Z = Math.sin(rot), q = (r, h) => [p.x + u * p.rx * r * C - h * Z, y + u * p.rx * r * Z + h * C]; pen([...q(.93, 5), ...q(.8, 1), ...q(.72, 5), ...q(.58, 1)], { col: c, w: 2.4, s: 17 }); }   /* a crack from the rim */
   pen([p.x, y - p.ry * .7, p.x + 1, y - p.ry * .7 - 13], { w: 3, s: 15 }); ring(p.x + 1, y - p.ry * .7 - 13, 5, 3.4, { w: 2.2, fill: BG, s: 16 });
 }
 function stand(x, y, fx, fy, o = {}) {
@@ -99,6 +100,7 @@ function drumAt(k) {
   arc(x, y + 11, rx, ry, .06, Math.PI - .06, { col: c, w: 2.2, s: x + 4 }); if (h > 50) arc(x, y + h - 11, rx, ry, .06, Math.PI - .06, { col: c, w: 2.2, s: x + 5 });
   for (let i = 0; i < p.lugs; i++) { const t = .5 + (Math.PI - 1) * i / (p.lugs - 1), lx = x + Math.cos(t) * rx, dy = Math.sin(t) * ry, a = y + 17 + dy, z = y + (h > 50 ? h - 16 : h - 5) + dy; if (h > 90) { pen([lx, a, lx, a + 26], { col: c, w: 4.2, s: i + 60 }); pen([lx, z - 24, lx, z], { col: c, w: 4.2, s: i + 70 }); } else pen([lx, a + 3, lx + 1, z - 3], { col: c, w: 4, s: i + 60 }); }
   ring(x, y, rx, ry, { fill: f, w: line(k), s: x + 6 }); ring(x, y + 1, rx * .87, ry * .8, { col: c, w: 1.8, s: x + 7 });
+  if (Snd.mix.AGE && (k === 'snare' || k === 't18' || Snd.mix.AGE > 1)) { const px = x + (k === 't14' || k === 'snare' ? -.34 : .3) * rx, py = y + 2, w = rx * .2; pen([px - w, py - 4, px + w, py + 4], { col: c, w: 5, s: x + 9 }); pen([px - w, py + 4, px + w, py - 4], { col: c, w: 5, s: x + 10 }); }   /* gaffer tape */
   if (e < .3 && !calm) ring(x, y + 1, rx * (.2 + e * 2), ry * (.2 + e * 2), { col: c, w: 2.4, s: x + 8 });
 }
 function kick() {
@@ -159,6 +161,8 @@ function drummer() {
   arc(-9, -21, 27, 21, 3.5, 4.5, { w: 2.6, s: 153 }); arc(-9, -21, 27, 21, 4.72, 4.86, { w: 2.6, s: 154 });
   if (h > .45) pen([25, -41, 31, -36, 27, -31, 34, -27, 31, -21], { w: 2.2 + 1.6 * (h - .45), s: 183 });
   if (h > .6 && !calm) for (const u of [-1, 1]) for (let q = 0; q < 2; q++) { const t = (now * 1.1 + q * .5) % 1; g.globalAlpha = 1 - t; ring(u * (66 + t * 26), 2 - t * 20, 5 + t * 8, 4 + t * 7, { w: 2.4, s: 184 + q }); g.globalAlpha = 1; }
+  if (Snd.mix.AGE) { pen([-15, -34, -5, -37, 5, -35, 15, -37], { curve: 1, w: 2, s: 186 }); for (const u of [-1, 1]) arc(u * 17, 2, 11, 7, .5, 2.6, { w: 1.9, s: 187 + u }); }
+  if (Snd.mix.AGE > 1) { pen([-12, -41, 0, -43, 12, -41], { curve: 1, w: 2, s: 189 }); for (const u of [-1, 1]) for (const q of [-1, 1]) pen([u * 30, -5 + q * 2, u * 38, -6 + q * 6], { w: 2, s: 190 + q + u }); }
   /* eyes follow the stick */
   const open = asleep < .5, hot = excited > .45;
   for (const u of [-1, 1]) { const ex = u * 17, ey = -6;
@@ -171,7 +175,7 @@ function drummer() {
   else if (h > .72) { pen([-17, my, 17, my, 15, my + 13, -15, my + 13], { closed: 1, fill: BG, w: 2.8, s: 171 }); for (const q of [-8, 0, 8]) pen([q, my + 1, q, my + 12], { w: 2, s: 172 + q }); pen([-16, my + 6.5, 16, my + 6.5], { w: 2, s: 173 }); }
   else if (excited > .35) { const o = 4 + 7.5 * excited; ring(0, my + 5, 13, o, { fill: BG, w: 3, s: 174 }); arc(0, my + 5 + o * .4, 7, o * .4, 3.3, 6.1, { w: 2, s: 175 }); }
   else pen([-15, my - 1, -8, my + 6 - 3 * T, 2, my + 7 - 3 * T, 11, my + 3 + 2 * T, 16, my - 2 + 5 * T], { curve: 1, w: 3, s: 176 });
-  const wag = calm ? 0 : gaze[0] * -5 + Math.sin(now * 12) * 5 * excited, len = 30 + 7 * h + excited * 6, bush = 1 + .35 * h;
+  const wag = calm ? 0 : gaze[0] * -5 + Math.sin(now * 12) * 5 * excited, old = ease('old', Snd.mix.AGE), len = 27 + 7 * h + excited * 6 + old * 6, bush = 1 + .35 * h;
   for (let q = -3; q <= 3; q++) { const x0 = q * 4.4, b = 57 - q * q * .7, e = len - Math.abs(q) * 5.5, k = q * bush; pen([x0, b, x0 * .9 + wag * .4 + k, b + e * .5, wag + k * 1.5 + 2, b + e], { curve: 1, w: 3.1, s: 190 + q, a: 1.6 }); }
   pen([-7, 50.5, 7, 50.5], { w: 3.2, s: 199 });
   pen([-6, 4, -11, 15, -5, 21, 5, 21, 11, 15, 6, 4], { curve: 1, fill: BG, w: 3, s: 178 });
@@ -183,10 +187,19 @@ function drummer() {
 const KITS = ['DRY', 'HALL', 'DARK', 'HARD', 'SNAP']; let kit = 0, drag = null, tipT = 0;
 const KNOB = [
   { id:'LEVEL', x:310, y:684, r:23, own:1, def:.75 }, { id:'TUNE', x:399, y:684, r:23, own:1, def:.5 }, { id:'DAMP', x:488, y:684, r:23, own:1, def:0 }, { id:'SAG', x:592, y:675, r:28, own:1, drip:1 },
-  { id:'ROOM', x:744, y:684, r:25, def:.4 }, { id:'HAUDRAUF', x:880, y:670, r:35, def:.2, big:1 }, { id:'VOLUME', x:1016, y:684, r:25, def:.75 }];
+  { id:'AGE', x:712, y:680, r:24, sw:1 }, { id:'ROOM', x:796, y:684, r:25, def:.4 }, { id:'HAUDRAUF', x:908, y:670, r:35, def:.2, big:1 }, { id:'VOLUME', x:1022, y:684, r:25, def:.75 }];
+const AGES = ['NEW', 'OLD', 'DEAD'];
 const get = k => k.own ? Snd.of(sel)[k.id] : Snd.mix[k.id];
-const set = (k, v) => { v = Math.max(0, Math.min(1, v)); if (k.own) Snd.of(sel)[k.id] = v; else { Snd.mix[k.id] = v; Snd.knobs(); } };
+const set = (k, v) => { if (k.sw) { Snd.mix.AGE = Math.max(0, Math.min(2, Math.round(v))); Snd.knobs(); return; } v = Math.max(0, Math.min(1, v)); if (k.own) Snd.of(sel)[k.id] = v; else { Snd.mix[k.id] = v; Snd.knobs(); } };
+function lever(k, i) {                                            /* three positions, the older the lower */
+  const { x, y } = k, v = ease('lever', Snd.mix.AGE - 1), hot = hover === k.id;
+  pen([x - 11, y - 18, x, y - 24, x + 11, y - 18, x + 11, y + 18, x, y + 24, x - 11, y + 18], { curve: 1, closed: 1, fill: BG, w: hot ? 4 : 3, s: 210 + i });
+  for (const q of [-1, 0, 1]) pen([x + 19, y + q * 18, x + 26, y + q * 18], { w: 2.2, s: 206 + q });
+  tube([x, y, x + 1, y + v * 24], 8, { s: 208, a: .6 }); ring(x + 1, y + v * 24, 10.5, 9.8, { fill: INK, w: 2.4, s: 209 });
+  write(AGES[Snd.mix.AGE], x, 630, 12.5, { mid: 1, s: 61, col: DIM }); write('AGE', x, 731, 12.5, { mid: 1, s: 30 + i });
+}
 function knob(k, i) {
+  if (k.sw) return lever(k, i);
   const v = get(k), a = 2.36 + v * 4.71, c = Math.cos(a), s = Math.sin(a), hot = drag && drag.k === k || hover === k.id, { x, y, r } = k;
   if (k.big) { const p = []; for (let j = 0; j < 28; j++) { const t = j / 28 * 6.2832, q = j % 2 ? r + 5 : r + 8 + v * (7 + 9 * hash(j)); p.push(x + Math.cos(t) * q, y + Math.sin(t) * q * .96); } pen(p, { closed: 1, w: 2.4, s: 200, a: 1 + v * 1.6 }); }
   else if (!k.drip) for (const t of k.id === 'TUNE' ? [2.36, 4.715, 7.07] : [2.36, 7.07]) pen([x + Math.cos(t) * (r + 5), y + Math.sin(t) * (r + 5), x + Math.cos(t) * (r + 11), y + Math.sin(t) * (r + 11)], { w: 2.2, s: 201 + t });
@@ -250,13 +263,14 @@ function under(x, y) {
 }
 const where = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
 cv.addEventListener('pointerdown', e => { cv.focus({ preventScroll: true }); const [x, y] = where(e), u = under(x, y); Snd.start(); if (!u) return; e.preventDefault();
-  if (u.knob) { if (e.detail === 2 || now - tipT < .3 && drag0 === u.knob) set(u.knob, u.knob.def ?? Snd.START[sel]); tipT = now; drag0 = u.knob; drag = { k: u.knob, y, v: get(u.knob) }; cv.setPointerCapture(e.pointerId); }
+  if (u.knob && u.knob.sw) { const d = y - u.knob.y; set(u.knob, Math.abs(d) < 9 ? (Snd.mix.AGE + 1) % 3 : d < 0 ? 0 : 2); }
+  else if (u.knob) { if (e.detail === 2 || now - tipT < .3 && drag0 === u.knob) set(u.knob, u.knob.def ?? Snd.START[sel]); tipT = now; drag0 = u.knob; drag = { k: u.knob, y, v: get(u.knob) }; cv.setPointerCapture(e.pointerId); }
   else if (u.id === 'play') Groove.toggle(); else if (u.id === 'prev' || u.id === 'next') kit = (kit + (u.id === 'next' ? 1 : 4)) % 5; else hit(u.n, .88); });
 let drag0 = null;
 cv.addEventListener('pointermove', e => { const [x, y] = where(e); if (drag) { set(drag.k, drag.v + (drag.y - y) / (e.shiftKey ? 700 : 170)); return; } const u = under(x, y); hover = u && u.id; cv.style.cursor = u ? (u.knob ? 'ns-resize' : 'pointer') : 'default'; });
 for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => drag = null);
 cv.addEventListener('pointerleave', () => hover = null);
-cv.addEventListener('wheel', e => { const [x, y] = where(e), u = under(x, y); if (u && u.knob) { e.preventDefault(); set(u.knob, get(u.knob) - Math.sign(e.deltaY) * .03); } }, { passive: false });
+cv.addEventListener('wheel', e => { const [x, y] = where(e), u = under(x, y); if (u && u.knob) { e.preventDefault(); set(u.knob, get(u.knob) - Math.sign(e.deltaY) * (u.knob.sw ? -1 : .03)); } }, { passive: false });
 const KEY = { a:'kick', s:'snare', d:'rim', f:'hat', g:'hatopen', h:'t14', j:'t15', k:'t18', l:'crash', p:'ride', o:'china', i:'bell', v:'hatfoot', w:'stick' };
 addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === ' ') { e.preventDefault(); Groove.toggle(); return; } const n = KEY[e.key.toLowerCase()]; if (n) hit(n, e.shiftKey ? .4 : .88); });
 

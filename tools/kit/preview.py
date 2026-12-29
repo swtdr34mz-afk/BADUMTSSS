@@ -16,4 +16,4 @@ ir=mix.room_ir(rts=(.5,.62,.62,.56,.46,.37,.28,.19,.12,.08),tilt=(-8,-3,0,0,-2,-
 g=[[round(t-G,4),k,round(v,2)] for t,k,v in ev if t>10.3 and t-G<20.868]; x=np.concatenate(out); sf.write('../../ui/kit.wav',x,SR,subtype='PCM_16')
 send={'kick':-13,'snare':-1,'rim':-1,'stick':-3,'hat':-13,'hatloose':-14,'hatopen':-16,'hatfoot':-10,'t14':-4,'t15':-4,'t18':-5,'crash':-18,'ride':-18,'bell':-18,'china':-18}
 own={'kick':'kick','snare':'snare','hat':'hat','t14':'tom','t15':'tom','t18':'tom','crash':'crash','ride':'ride','china':'china'}
-json.dump({'sr':SR,'mark':.1,'hits':idx,'ir':[at,ln,round(pk/.8,4)],'send':send,'sag':{k:dict(P[o],amount=AMOUNT[o]) for k,o in own.items()},'groove':g,'len':round(8*4*60/92,5)},open('../../ui/kit.json','w'),separators=(',',':')); print('%.1fs'%(len(x)/SR))
+json.dump({'sr':SR,'mark':.1,'hits':idx,'ir':[at,ln,round(pk/.8,4)],'send':send,'age':{'dull':{k:DULL[o] for k,o in own.items()},'smear':SMEAR,'room':[5200,3400,2400],'emph':[0,7,10],'wow':[0,.5,1]},'sag':{k:dict(P[o],amount=AMOUNT[o]) for k,o in own.items()},'groove':g,'len':round(8*4*60/92,5)},open('../../ui/kit.json','w'),separators=(',',':')); print('%.1fs'%(len(x)/SR))

@@ -2,22 +2,24 @@
    The numbers in kit.json (sag) are the same table the plugin will use. */
 const Snd = {
   ctx:null, ready:false, last:{}, open:null, off:0, hand:{}, foot:0,
-  mix:{ROOM:.4, HAUDRAUF:.2, VOLUME:.75},
+  mix:{ROOM:.4, HAUDRAUF:.2, VOLUME:.75, AGE:1},                /* AGE: 0 new, 1 old, 2 dead */
   piece:{},                                                    /* name -> {LEVEL,TUNE,DAMP,SAG} */
   START:{ kick:.55, snare:.7, hat:.8, t14:.7, t15:.7, t18:.7, crash:.6, ride:.6, china:.6 },
   async start(){
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return this.loading; }
     const c = this.ctx = new (window.AudioContext || window.webkitAudioContext)();
     const g = v => { const n = c.createGain(); n.gain.value = v; return n; };
-    this.bus = g(1); this.pre = g(1); this.post = g(1); this.out = g(.7); this.send = g(0); this.own = {};
-    for (const k in this.START) { this.own[k] = g(1); this.own[k].connect(this.bus); }          /* one lane per drum, so a hard stroke can pull the others down */
+    this.bus = g(1); this.pre = g(1); this.post = g(1); this.out = g(.7); this.send = g(0); this.own = {}; this.dull = {};
+    const f = (type, hz, q) => { const n = c.createBiquadFilter(); n.type = type; n.frequency.value = hz; if (q !== undefined) n.Q.value = q; return n; };
+    for (const k in this.START) { this.own[k] = g(1); this.dull[k] = f('lowpass', 19000, -4.15); this.own[k].connect(this.dull[k]).connect(this.bus); }          /* one lane per drum: a hard stroke can pull the others down, and each skin or cymbal gets dull in its own way */
+    this.smear = Array.from({ length: 6 }, () => f('allpass', 21000, 1.1)); this.up = f('highshelf', 2600); this.down = f('highshelf', 2600); this.far = f('lowpass', 5200, -3);
     this.shape = c.createWaveShaper(); const k = new Float32Array(2049);
     for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 4; k[i] = Math.tanh(x + .12) - Math.tanh(.12); }
     this.shape.curve = k; this.shape.oversample = '4x';
     const quarter = g(.25), room = this.room = c.createConvolver(); room.normalize = false;
     const lim = c.createDynamicsCompressor(); lim.threshold.value = -3; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .08; lim.knee.value = 2;
-    this.bus.connect(this.pre).connect(quarter).connect(this.shape).connect(this.post).connect(this.out);
-    this.send.connect(room).connect(this.out);
+    this.smear.reduce((a, n) => a.connect(n), this.bus).connect(this.up).connect(this.pre).connect(quarter).connect(this.shape).connect(this.post).connect(this.down).connect(this.out);
+    this.send.connect(room).connect(this.far).connect(this.out);
     const tape = c.createDelay(.05); tape.delayTime.value = .006; this.wow = [];                 /* a worn tape: slow wow, a little flutter */
     for (const [f, a] of [[.47, .0011], [.83, .0006], [6.3, .000035]]) { const o = c.createOscillator(), d = g(0); o.frequency.value = f; o.connect(d).connect(tape.delayTime); o.start(); this.wow.push([d, a]); }
     this.out.connect(tape).connect(lim).connect(c.destination);
@@ -29,7 +31,7 @@ const Snd = {
       this.off = i / this.buf.sampleRate - j.mark;
       const sr = this.buf.sampleRate, [at, len, peak] = j.ir, ir = c.createBuffer(2, Math.floor(len * sr), sr);
       for (let ch = 0; ch < 2; ch++) { const from = this.buf.getChannelData(ch), to = ir.getChannelData(ch), o = Math.round((at + this.off) * sr); for (let k = 0; k < to.length; k++) to[k] = (from[o + k] || 0) * peak; }
-      this.room.buffer = ir; this.ready = true;
+      this.room.buffer = ir; this.ready = true; this.knobs();
     })();
   },
   sagAll(){ const s = Object.keys(this.START); return s.reduce((a, k) => a + this.of(k).SAG, 0) / s.length; },
@@ -39,7 +41,11 @@ const Snd = {
     this.post.gain.setTargetAtTime(1.18 / (1 + 2.3 * h * h + .5 * h), t, .02);
     this.send.gain.setTargetAtTime(m.ROOM < .01 ? 0 : Math.pow(10, (-15.5 + (m.ROOM - .4) * 30) / 20), t, .02);
     this.out.gain.setTargetAtTime(m.VOLUME * m.VOLUME * 1.25, t, .02);
-    for (const [d, a] of this.wow) d.gain.setTargetAtTime(a * this.sagAll() / .7, t, .2);
+    for (const [d, a] of this.wow) d.gain.setTargetAtTime(a * this.sagAll() / .7 * [0, .5, 1][m.AGE], t, .2);
+    if (!this.ready) return; const A = this.kit.age, y = m.AGE;                                 /* AGE: the top goes, the edge of every stroke runs, loud treble gives up first. Nothing is doubled */
+    for (const k in this.dull) this.dull[k].frequency.setTargetAtTime(y ? A.dull[k][y - 1] : 19000, t, .02);
+    this.smear.forEach((n, i) => n.frequency.setTargetAtTime(i < 3 * y ? A.smear[i] : 21000, t, .02));
+    this.up.gain.setTargetAtTime(A.emph[y], t, .02); this.down.gain.setTargetAtTime(-A.emph[y], t, .02); this.far.frequency.setTargetAtTime(A.room[y], t, .02);
   },
   of(p){ return this.piece[p] || (this.piece[p] = {LEVEL:.75, TUNE:.5, DAMP:0, SAG:this.START[p] ?? .6}); },
   /* how late this stroke lands, in seconds. The hand wanders slowly: it is lazy, not random */
