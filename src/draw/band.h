@@ -3,7 +3,7 @@
 /* The whole panel is one pen drawing, 1100 x 760: a kit, a bald drummer with a goatee, a strip of knobs. White line on black, nothing
  * else. It shows what sounds: the drum that was hit lights up, the sticks go there, the noise stands beside it. SAG lets the metal hang
  * and the drummer droop, AGE wears both, HAUDRAUF heats him up and makes him swing from over his head, PROMILLE makes him sway. The faster
- * the song, the bigger his show: twirls, windmills, an arm over the head, knots, a somersault - and never a missed stroke. */
+ * the song, the bigger his show: twirls, windmills, an arm over the head, knots, a somersault - and never a missed stroke. The slower, the sooner he falls asleep over it, and plays on. */
 #pragma once
 #include "../../dsp/tables.h"
 #include "ink.h"
@@ -32,11 +32,12 @@ public:
     void show(int art, float v, bool own, double t)
     {
         now = t; const int l = bd::LANE_OF[art]; auto &q = part[l]; q.v = v; q.at = now; q.art = art; q.side = hash(now * 91) < .5 ? -1 : 1; lastAny = now; if (art == bd::A_HATO) openAt = now; else if (l == bd::HAT) openAt = -9;
-        auto &row = rows[l == bd::SNARE ? 0 : l == bd::KICK || bd::isTom(l) ? 1 : 2]; row = std::max(row, .35f + .65f * v); excited = std::max(excited, v * (l == bd::CRASH || l == bd::CHINA ? 1.f : l == bd::HAT ? .3f : .72f));
+        auto &row = rows[l == bd::SNARE ? 0 : l == bd::KICK || bd::isTom(l) ? 1 : 2]; row = std::max(row, .35f + .65f * v); if (nap > .6f && l >= bd::CRASH && l != bd::RIDE && v > .5f) startle(); excited = std::max(excited, v * (l == bd::CRASH || l == bd::CHINA ? 1.f : l == bd::HAT ? .3f : .72f));
         if (l != bd::KICK) { words.erase(std::remove_if(words.begin(), words.end(), [l](auto &w) { return w.lane == l; }), words.end()); words.push_back({ l, WORD[art], WORDAT[l].x, WORDAT[l].y, now, (l == bd::HAT ? 11 : 15) + 13 * v, l == bd::CRASH || l == bd::CHINA ? .8f : .38f, hash(now * 7) * 99 }); }
         if (!own && l != bd::KICK && art != bd::A_HATF) { const Last e { now, l, v, art == bd::A_HATO }; auto &a = arm[cheaper(e, arm[0].last, arm[1].last, turn(now))]; a.last = e; a.offUntil = -9; past.push_back(e); if (past.size() > 160) past.erase(past.begin(), past.begin() + 40); foresee(); }
     }
     void wake(double t) { lastAny = t; }
+    float napping() const { return nap; }
     bool busy(double t, const View &v) const { return v.groove || v.drag != NONE || t - lastAny < 1.6 || !words.empty(); }
     bool sleeps() const { return asleep > .97f; }
 
@@ -47,7 +48,10 @@ public:
         for (auto &q : part) { const double e = t - q.at; const float full = .6f + .4f * q.v; q.f = e < .09 ? full : (float)(full * std::exp(-(e - .09) / .13)); if (q.f < .02f) q.f = 0; } for (auto &r : rows) r *= std::exp(-dt / .13f); excited *= std::exp(-dt / .35f);
         const float x = std::max(0.f, view.promille); swing = calm ? 0 : x; phase += dt * (1.05 + .12 * x); tx = swing * 4.2f * (float)std::sin(phase); hx = tx * 1.9f + swing * 2 * (float)std::sin(phase * 1.7 + 1) + reach * 1.25f; tx += reach; tilt = swing * .042f * (float)std::sin(phase - .35);
         if (x > 1.35f && !calm && t > nextHic) { if (nextHic > 0 && asleep < .3f && t - lastAny < 6) { hicAt = t; words.push_back({ -2, "HIC", 648 + hx, 78, t, 15, .7f, hash(t) * 9 }); } nextHic = t + 4 + 7 * hash(t * 3.3) / std::max(.6f, x - 1); }
-        const bool sleepy = t - lastAny > 16 && !view.groove; asleep += ((sleepy ? 1 : 0) - asleep) * std::min(1.f, dt * (sleepy ? 1.2f : 14)); if (asleep > .9f && (words.empty() || t - words.back().t > 1.4)) words.push_back({ -1, "Z", 622, 84, t, 20, 2.6f, hash(t) * 9 });
+        /* a slow song makes him tired: from 84 BPM down his lids get heavy, he yawns, nods off, and plays on in his sleep. HAUDRAUF keeps him awake */
+        const bool plays = view.groove || t - lastAny < 1.6; const float slow = calm || !plays ? 0 : std::clamp((84 - view.bpm) / 34, 0.f, 1.f) * (1 - smooth((haud - .35f) / .35f)); if (nap > .6f && !plays) startle();
+        drowsy = std::clamp(drowsy + (slow > 0 ? dt / (26 - 22 * slow) * (1 + .4f * std::max(0.f, x - 1)) : -dt * .8f), 0.f, 1.f); const bool dozes = slow > 0 && drowsy >= 1, sleepy = dozes || (t - lastAny > 16 && !view.groove); asleep += ((sleepy ? 1 : 0) - asleep) * std::min(1.f, dt * (sleepy ? 1.2f : 14)); nap = dozes ? std::max(nap, asleep) : nap * std::exp(-dt * 14); if (nap < .004f) nap = 0;
+        if (asleep > .9f && t > nextZ) { nextZ = t + 1.4; words.push_back({ -1, "Z", 622 + nap * 40, 84 + nap * 34, t, 20, 2.6f, hash(t) * 9 }); }
         int look = -1; double lt = -9; for (int k = 0; k < bd::NL; k++) if (k != bd::KICK && part[k].at > lt) { lt = part[k].at; look = k; } float gx = look >= 0 && t - lt < 1.6 ? (B[look].x - 550) / 380 : 0, gy = look >= 0 && t - lt < 1.6 ? (B[look].y - 130) / 260 : .35f; if (stunt > .3f && act != TIME) { gx = gx > 0 ? -.95f : .95f; gy = -.1f; }      /* he does not even look */
         gaze[0] += (std::clamp(gx, -1.f, 1.f) - gaze[0]) * std::min(1.f, dt * 16); gaze[1] += (std::clamp(gy, -1.f, 1.f) - gaze[1]) * std::min(1.f, dt * 16);
         bool cut = view.groove != grooved; grooved = view.groove; if (view.groove) cut |= plan(); else { arm[0].list.clear(); arm[1].list.clear(); planned = -1; }
@@ -110,7 +114,7 @@ private:
     struct Pose { P hand { 0, 0 }, stick { 0, 0 }; float cock = 0; };
     struct Blow { P from { 0, 0 }, at { 0, 0 }; double t = -9; float k = 0; };
     struct Arm { Last last; std::vector<Last> list; Pose now, off; double offFrom = -9, offUntil = -9, hit = -9; P trail[6] {}; double trailAt[6] { -9, -9, -9, -9, -9, -9 }; Blow blow; bool drawn = false; int trick = 0; double trickAt = -9, was = -9; Pose raw; std::vector<Last> soon; List path; struct Smear { List path; P tip { 0, 0 }; double t = -9; } smear[3]; } arm[2];
-    const View *V = nullptr; double now = 0, lastAny = 0, openAt = -9, phase = 0, nextHic = 0, hicAt = -9; float rows[3] {}, excited = 0, gaze[2] {}, asleep = 0, tired = .6f, swing = 0, tx = 0, hx = 0, tilt = 0, reach = 0, slam = 0, wind = 0, opens = 0; int planned = -1, dealt = -1; float plannedFor = -1; double loop = 1, beat = 0; bool grooved = false; std::vector<Last> past;
+    const View *V = nullptr; double now = 0, lastAny = 0, openAt = -9, phase = 0, nextHic = 0, hicAt = -9, nextZ = 0, startledAt = -9; float rows[3] {}, excited = 0, gaze[2] {}, asleep = 0, drowsy = 0, nap = 0, tired = .6f, swing = 0, tx = 0, hx = 0, tilt = 0, reach = 0, slam = 0, wind = 0, opens = 0; int planned = -1, dealt = -1; float plannedFor = -1; double loop = 1, beat = 0; bool grooved = false; std::vector<Last> past;
     enum Act { TIME, SWAP, PIN, KNOT, OVER }; int act = TIME, lap = 0; float stunt = 0, spin = 0, tuck = 0, hop = 0, knot = 0, above = 0, rock = 0; double place = 0;
     struct Ease { float v = 0; bool on = false; } eases[24];
     float ease(int i, float to) { auto &e = eases[i]; if (!e.on) { e.v = to; e.on = true; } e.v += (to - e.v) * .12f; return e.v; }
@@ -224,6 +228,8 @@ private:
      *   SWAP  the hands change drums      PIN   both arms go round like windmills, stroke by stroke in turns
      *   KNOT  the arms get tangled up     OVER  he plays the hat with the arm over his head
      * and at the end of every fourth bar he turns a somersault behind the kit */
+    void startle() { startledAt = now; drowsy = .6f; nap = 0; asleep = 0; words.erase(std::remove_if(words.begin(), words.end(), [](auto &w) { return w.lane == -1; }), words.end()); words.push_back({ -2, "HUH?", 446, 66, now, 20, 1.1f, 5 }); }
+    float shock() const { const double e = now - startledAt; return e < 0 || e > 1.1 ? 0 : 1 - smooth((float)(e - .55) / .55f); }
     enum Trick { NOTHING, TWIRL, HIGH, MILL };
     int turn(int bar) const { static constexpr int PLAY[8] = { TIME, PIN, OVER, SWAP, KNOT, PIN, SWAP, KNOT }; static constexpr float FROM[5] = { 0, .15f, .33f, .45f, .28f }; const int a = PLAY[(((bar + 3 * (bar >> 3)) % 8) + 8) % 8]; return stunt >= FROM[a] ? a : TIME; }
     int turn(double t) const { return turn((int)std::floor((V->groove ? beat + lap * loop * V->bpm / 15 + (t - now) * V->bpm / 15 : t * V->bpm / 15) / 16)); }
@@ -235,7 +241,7 @@ private:
         place = V->groove ? beat + lap * loop * V->bpm / 15 : now * V->bpm / 15; act = plays ? turn(now) : (int)TIME; const float in = (float)std::fmod(place, 16.), quick = std::min(1.f, dt * 9);
         knot += ((act == KNOT && in < 14.5f ? 1.f : 0.f) - knot) * quick; above += ((act == OVER ? 1.f : 0.f) - above) * quick;
         const int bar = (int)std::floor(place / 16); const bool roll = plays && stunt > .5f && bar % 4 == 3 && in > 6; const float u = roll ? smooth((in - 6) / 9) : 0, dir = bar % 8 == 3 ? 1.f : -1.f;
-        const float want = stunt * (.21f * (float)std::sin(place * .3927) + .05f * (float)std::sin(place * 1.5708)); rock += (want - rock) * std::min(1.f, dt * 14); spin = rock * (1 - (roll ? std::sin(u * 3.14159f) : 0)) + dir * u * 6.28319f; tuck = roll ? .5f - .5f * std::cos(u * 6.28319f) : 0; hop = -stunt * 9 * std::abs((float)std::sin(place * .7854));
+        const float want = stunt * (.21f * (float)std::sin(place * .3927) + .05f * (float)std::sin(place * 1.5708)); rock += (want - rock) * std::min(1.f, dt * 14); spin = rock * (1 - (roll ? std::sin(u * 3.14159f) : 0)) + dir * u * 6.28319f; tuck = roll ? .5f - .5f * std::cos(u * 6.28319f) : 0; hop = -stunt * 9 * std::abs((float)std::sin(place * .7854)) - (now - startledAt < 1 && now >= startledAt ? 26 * (float)std::exp(-(now - startledAt) / .13) : 0); spin += nap * .06f;
     }
     int pick(int i, float gap, const Last &L, const Last &N) const
     {
@@ -260,7 +266,7 @@ private:
     /* one arm now: between the stroke behind it and the one ahead, if that is known */
     Pose pose(int i, double &next)
     {
-        Arm &a = arm[i]; Last L = a.last, N; next = 1e9; const float d = i ? 1.f : -1.f, big = heat(), mild = .72f + .28f * std::min(1.f, V->knob[H_DRIVE] / .2f);
+        Arm &a = arm[i]; Last L = a.last, N; next = 1e9; const float d = i ? 1.f : -1.f, big = heat(), mild = (.72f + .28f * std::min(1.f, V->knob[H_DRIVE] / .2f)) * (1 - .4f * nap);
         if (V->groove && V->at >= 0 && !a.list.empty()) { const auto &l = a.list; const double T = beat * 15 / V->bpm; size_t j = 0; while (j < l.size() && l[j].t <= T) j++; const auto &pr = l[(j + l.size() - 1) % l.size()], &nx = l[j % l.size()]; Last c = pr; c.t = now - (T - pr.t + (j ? 0 : loop)); if (c.t > L.t) L = c; N = nx; N.t = now + (nx.t - T) + (j < l.size() ? 0 : loop); next = N.t - now; if (N.open) opens = std::max(opens, smooth((float)(1 - next / .09))); }
         else for (auto &e : a.soon) if (e.t > L.t + .04 && e.t > now - .05) { N = e; next = N.t - now; if (N.open) opens = std::max(opens, smooth((float)(1 - next / .09))); break; }
         const P rest { (i ? 616.f : 484.f) + tx * .6f, 262 + (V->calm ? 0 : (float)std::sin(now * 2.1 + i) * 3) + asleep * 20 }, up { d * 52, -50 + asleep * 26 }; if (L.lane < 0 && N.lane < 0) return { rest, up, 0 };
@@ -345,7 +351,7 @@ private:
     void drummer()
     {
         float all = 0; for (int o = 0; o < bd::NL; o++) all += V->sag[o] / bd::NL; tired += (all - tired) * .1f; const float T = tired, haud = V->knob[H_DRIVE], rage = heat(), hic = V->calm ? 0 : 11 * (float)(std::exp(-(now - hicAt) / .09) * (now - hicAt < 1 ? 1 : 0)), x0 = V->promille; const auto &k = part[bd::KICK];
-        const float nod = V->calm ? 0 : (float)std::exp(-(now - k.at) / .11) * (6 + 9 * rage) * k.v + excited * (float)std::sin(now * 13) * 1.5f - hic + slam * 17 - wind * 9, y = 104 + 17 * T + nod + asleep * 12, x = 550 + asleep * 8 + T * 5 + gaze[0] * 3 + hx, lean = asleep * .12f + T * .07f + tilt * 2.2f + (slam - wind * .6f) * .10f; const float d = tx;
+        const float nod = V->calm ? 0 : (float)std::exp(-(now - k.at) / .11) * (6 + 9 * rage + 8 * nap) * k.v + (1 - nap) * excited * (float)std::sin(now * 13) * 1.5f - hic + slam * 17 - wind * 9, off = std::clamp((drowsy - .7f) / .3f, 0.f, 1.f) * 3, dip = drowsy < 1 ? 26 * std::pow(off - std::floor(off), 2.5f) : 0, breath = (float)std::sin(now * 1.7), y = 104 + 17 * T + nod + asleep * 12 + nap * (30 + 3 * breath) + dip * (1 - nap), x = 550 + asleep * 8 + nap * 24 + T * 5 + gaze[0] * 3 + hx, lean = asleep * .12f + nap * (.26f + .03f * breath) + dip * .007f + T * .07f + tilt * 2.2f + (slam - wind * .6f) * .10f; const float d = tx;
         /* the body swings from the hips: a singlet with a number */
         const float Y0 = 350; p.warp = [=](float X, float Y) { const float u = std::clamp((Y0 - Y) / 165, 0.f, 1.2f); return turned({ X + d * u * u, Y + (X - 550) * (d - reach) * .0035f * u + slam * 8 * u }); }; const float r0 = arm[0].now.cock * 13, r1 = arm[1].now.cock * 13;      /* a raised arm takes its shoulder along */
         p.draw({ { 526 + (hx - tx) * .5f, 158 + nod }, { 528, 188 } }, st(140)); p.draw({ { 574 + (hx - tx) * .5f, 158 + nod }, { 572, 188 } }, st(141));
@@ -365,16 +371,18 @@ private:
         for (float u : { -1.f, 1.f }) {
             const float ex = u * 17, ey = -6; if (!open) p.arc(ex, ey, 8, 4, .1, 3, cu(155 + u, w(2.8f))); else if (hot && part[bd::CRASH].at > now - .35) p.draw({ { ex - u * 7, ey - 6 }, { ex + u * 4, ey }, { ex - u * 7, ey + 6 } }, st(157 + u, w(3)));
             else {
-                p.ring(ex, ey, 9.5f, 10.5f, cu(155 + u, w(2.6f), nullptr, &BG)); const bool blink = !V->calm && std::fmod(now * .37, 1.) < .02;
+                const float wide = 1 + .38f * shock(); p.ring(ex, ey, 9.5f * wide, 10.5f * wide, cu(155 + u, w(2.6f), nullptr, &BG)); const bool blink = !V->calm && std::fmod(now * .37, 1.) < .02;
                 if (blink) p.draw({ { ex - 7, ey }, { ex + 7, ey } }, st(1, w(2.6f)));
                 else if (x0 > 2.35f) { List q; for (int j = 0; j < 15; j++) { const float a = (float)j * .95f + (float)now * 2.4f * u, r = .6f + (float)j * .5f; q.push_back({ ex + std::cos(a) * r, ey + std::sin(a) * r }); } Style o = cu(159 + u, w(1.7f)); o.a = .3f; p.draw(q, o); }
                 else p.ring(ex + gaze[0] * 5 * (1 - .6f * cross) - u * 4.2f * cross + (float)std::sin(phase * 1.3 + u) * cross * 2, ey + gaze[1] * 5 + u * 2.4f * cross, 2.8f, 3.2f, cu(159, w(2), nullptr, &INK));
-                const float lid = (T * .72f - excited * .5f - haud * .3f + .16f * std::min(2.f, x0) * (u > 0 ? 1.f : .55f)) * 17; if (lid > 2) { Style o = st(160, w(1), &BG); o.closed = true; o.fill = &BG; o.a = 0; p.draw({ { ex - 11, ey - 14 }, { ex + 11, ey - 14 }, { ex + 11, ey - 11 + lid }, { ex - 11, ey - 11 + lid } }, o); p.draw({ { ex - 10, ey - 11 + lid + 1 }, { ex, ey - 11 + lid - 1 }, { ex + 10, ey - 11 + lid + 1 } }, cu(160 + u, w(3))); }
+                const float lid = (T * .72f - excited * .5f * (1 - nap) - haud * .3f + drowsy * .62f - shock() * 2 + .16f * std::min(2.f, x0) * (u > 0 ? 1.f : .55f)) * 17; if (lid > 2) { Style o = st(160, w(1), &BG); o.closed = true; o.fill = &BG; o.a = 0; p.draw({ { ex - 11, ey - 14 }, { ex + 11, ey - 14 }, { ex + 11, ey - 11 + lid }, { ex - 11, ey - 11 + lid } }, o); p.draw({ { ex - 10, ey - 11 + lid + 1 }, { ex, ey - 11 + lid - 1 }, { ex + 10, ey - 11 + lid + 1 } }, cu(160 + u, w(3))); }
             }
-            const float up = u > 0 ? -2.5f * std::min(2.f, x0) : 0; p.draw({ { ex - u * 10, ey - 21 + 17 * haud - excited * 4 + up * .5f }, { ex + u * 2, ey - 22 + 5 * haud - excited * 6 + up }, { ex + u * 13, ey - 15 - 8 * haud - excited * 3 + up } }, cu(161 + u, w(5)));
+            const float up = (u > 0 ? -2.5f * std::min(2.f, x0) : 0) - 11 * shock() + 3 * drowsy; p.draw({ { ex - u * 10, ey - 21 + 17 * haud - excited * 4 + up * .5f }, { ex + u * 2, ey - 22 + 5 * haud - excited * 6 + up }, { ex + u * 13, ey - 15 - 8 * haud - excited * 3 + up } }, cu(161 + u, w(5)));
         }
         /* mouth, goatee, nose */
-        const float my = 31 + excited * 2, dr = std::min(2.f, x0); if (asleep > .5f) p.ring(4, my + 5, 5, 6, cu(170, w(2.6f), nullptr, &BG));
+        const float my = 31 + excited * 2, dr = std::min(2.f, x0); if (asleep > .5f) { p.ring(4, my + 5, 5 + nap * 2, 6 + nap * (2 + 2 * breath), cu(170, w(2.6f), nullptr, &BG)); if (nap > .5f) p.draw({ { 11, my + 9 }, { 13, my + 15 }, { 12, my + 22 + 3 * breath } }, cu(177, w(2))); }
+        else if (shock() > .05f) p.ring(0, my + 5, 8, 9 + 3 * shock(), cu(174, w(3), nullptr, &BG));
+        else if (const float yawn = smooth((drowsy - .40f) / .05f) * (1 - smooth((drowsy - .56f) / .05f)); yawn > .05f) p.ring(0, my + 5 + 2 * yawn, 6 + 7 * yawn, 4 + 14 * yawn, cu(174, w(3), nullptr, &BG));
         else if (haud > .72f) { Style o = st(171, w(2.8f)); o.closed = true; o.fill = &BG; p.draw({ { -17, my }, { 17, my }, { 15, my + 13 }, { -15, my + 13 } }, o); for (float q : { -8.f, 0.f, 8.f }) p.draw({ { q, my + 1 }, { q, my + 12 } }, st(172 + q, w(2))); p.draw({ { -16, my + 6.5f }, { 16, my + 6.5f } }, st(173, w(2))); }
         else if (stunt > .3f) { Style o = cu(171, w(2.8f), nullptr, &BG); o.closed = true; p.draw({ { -25, my - 7 }, { -12, my - 1 }, { 0, my + .5f }, { 12, my - 1 }, { 25, my - 7 }, { 19, my + 9 }, { 0, my + 16 }, { -19, my + 9 } }, o); p.draw({ { -21, my + 2.5f }, { -10, my + 6.5f }, { 0, my + 7.5f }, { 10, my + 6.5f }, { 21, my + 2.5f } }, cu(172, w(2))); for (float q : { -11.f, 0.f, 11.f }) p.draw({ { q, my }, { q, my + 13 - std::abs(q) * .25f } }, st(173 + q, w(1.8f))); }      /* he grins */
         else if (excited > .35f) { const float o = 4 + 7.5f * excited; p.ring(0, my + 5, 13, o, cu(174, w(3), nullptr, &BG)); p.arc(0, my + 5 + o * .4f, 7, o * .4f, 3.3, 6.1, cu(175, w(2))); }
@@ -382,6 +390,7 @@ private:
         const float wag = V->calm ? 0 : gaze[0] * -5 + (float)std::sin(now * 12) * 5 * excited - tilt * 60, old = ease(20, (float)age()), len = 27 + 7 * haud + excited * 6 + old * 6, bush = 1 + .35f * haud; for (int q = -3; q <= 3; q++) { const float a = (float)q * 4.4f, b = 57 - (float)(q * q) * .7f, e = len - (float)std::abs(q) * 5.5f, m = (float)q * bush; Style o = cu(190 + q, w(3.1f)); o.a = 1.6f; p.draw({ { a, b }, { a * .9f + wag * .4f + m, b + e * .5f }, { wag + m * 1.5f + 2, b + e } }, o); }
         p.draw({ { -7, 50.5f }, { 7, 50.5f } }, st(199, w(3.2f))); p.draw({ { -6, 4 }, { -11, 15 }, { -5, 21 }, { 5, 21 }, { 11, 15 }, { 6, 4 } }, cu(178, w(3), nullptr, &BG)); if (x0 > 1.6f) for (int q = 0; q < 3; q++) { Style o = st(310 + q, w(1.7f)); o.a = .4f; p.draw({ { -5 + (float)q * 4.5f, 11 }, { -7 + (float)q * 4.5f, 17.5f } }, o); }
         if (const float wet = std::max(haud, stunt * .95f); wet > .3f) for (int i = 0; i < 3; i++) { const float t = (float)std::fmod(now * .9 + i * .33, 1.), u = i % 2 ? 1.f : -1.f; p.draw({ { u * (58 + t * 16), -26 + (float)i * 12 + t * 22 }, { u * (55 + t * 16), -16 + (float)i * 12 + t * 22 } }, st(180 + i, w(3.2f * std::min(1.f, (wet - .2f) * 1.7f)))); }
+        if (asleep > .8f && !V->calm) { const float r = 4 + 6.5f * (1 - breath); p.ring(12 + r * .7f, 20 + r * .5f, r, r * .96f, cu(186, w(2.2f), nullptr, &BG)); if (r > 7) p.arc(12 + r * .7f, 20 + r * .5f, r * .62f, r * .62f, 3.6, 4.6, cu(188, w(1.7f))); }      /* the bubble at his nose */
         p.warp = nullptr;
     }
     /* ---- the strip below */
