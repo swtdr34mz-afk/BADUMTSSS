@@ -1,18 +1,22 @@
 # HANDOFF BADUMTSSS (29.12.2026)
 
 ## Stand
-- Noch kein Plugin-Code. Fertig sind Klang-Werkstatt (DRY-Kit, dritte Fassung) und die spielbare Vorschau der Oberfläche.
-- DRY wartet auf die Hör-Abnahme.
+- Noch kein Plugin-Code. Fertig sind Klang-Werkstatt und die spielbare Vorschau der Oberfläche.
+- DRY, vierte Fassung: schlaffe, verstimmte Felle (`slack.py`) und SAG je Trommel (`sag.py`). Wartet auf die Hör-Abnahme.
+- `make.py`/`mix.py` sind die saubere dritte Fassung, `slack.py` nutzt davon nur die Leser.
 
 ## Entscheidungen
 - Name BADUMTSSS. 5 Kits als Presets: DRY, HALL, DARK, HARD, SNAP (Namen vorläufig).
 - Oberfläche: Kritzelzeichnung, weiß auf schwarz, Trommler mit Glatze und Ziegenbart, ganzes Schlagzeug, gespieltes Teil blitzt weiß auf.
-- Regler: LEVEL/TUNE/DAMP je Teil, ROOM, HAUDRAUF (Druck und Dreck), VOLUME. Groove-Teil soll BUMMTSCHAK heißen (Vorschlag).
+- SAG gehört zum Spielen, nicht zum Klang, und ist kein Kompressor. Jedes Teil hat seinen eigenen Regler und seine eigene Art (Tabelle P in `sag.py`): später kommen, Tonhöhe sackt, andere runterziehen, aufblühen, Hats kleben ineinander.
+- Im Bild hängt jedes Teil nach seinem SAG, der Trommler wird mit dem Mittelwert müde.
+- Hats extrem breit, nicht kristallklar. Kick groß mit leichtem Tom-Charakter. Snare groß und fast assig.
+- Regler: LEVEL/TUNE/DAMP/SAG je Teil, ROOM, HAUDRAUF (Druck und Dreck), VOLUME. Groove-Teil soll BUMMTSCHAK heißen (Vorschlag).
 - Klang: nur CC0-Aufnahmen. Nichts aus anderen Plugins oder Libraries ins Repo, auch keine Referenzaufnahmen.
 - Ziel: fett, tief, dunkler kurzer Raum, etwas dreckig. Snare-Grundton um 180 Hz. Hall nie hell.
 
 ## Bauen
-    cd tools/kit && ./get_samples.sh && mkdir -p out && python3 make.py && python3 mix.py    # out/BADUMTSSS_dry_kit.wav
+    cd tools/kit && ./get_samples.sh && mkdir -p out && python3 slack.py && python3 sag.py    # out/BADUMTSSS_dry_kit.wav
     python3 preview.py    # ui/kit.wav + kit.json, danach als mp3 (160k) nach ui/kit.mp3
 
 ## Nächster Schritt

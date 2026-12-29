@@ -3,7 +3,7 @@
 const W = 1100, H = 760, BG = '#060606', INK = '#f6f5f1', DIM = '#a3a19b';
 const cv = document.getElementById('c'), g = cv.getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-let F = 0, now = 0, boil = 1;                                  /* F: which of the 4 drawings of a line is shown */
+let F = 0, now = 0, boil = 1, warp = null;                                  /* F: which of the 4 drawings of a line is shown */
 
 /* ------------------------------------------------------------------ the pen */
 const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
@@ -21,7 +21,7 @@ function sample(p, curve, closed) {
 /* o: curve, closed, w width, col, fill, s seed, a wobble, over (hand overshoots the start), under (width of a black line below) */
 function pen(p, o = {}) {
   const q = sample(p, o.curve, o.closed), s = (o.s || 1) + F * 31, a = (o.a ?? 1.25) * boil; let d = 0;
-  const r = q.map((v, i) => { if (i) d += Math.hypot(v[0] - q[i - 1][0], v[1] - q[i - 1][1]); return [v[0] + noise(d / 24, s) * a, v[1] + noise(d / 24, s + 9) * a]; });
+  const r = q.map((v, i) => { if (i) d += Math.hypot(v[0] - q[i - 1][0], v[1] - q[i - 1][1]); const x = v[0] + noise(d / 24, s) * a, y = v[1] + noise(d / 24, s + 9) * a; return warp ? warp(x, y) : [x, y]; });
   const trace = (v, shut) => { g.beginPath(); g.moveTo(v[0][0], v[0][1]); for (let i = 1; i < v.length - 1; i++) g.quadraticCurveTo(v[i][0], v[i][1], (v[i][0] + v[i + 1][0]) / 2, (v[i][1] + v[i + 1][1]) / 2); const e = v[v.length - 1]; shut ? g.closePath() : g.lineTo(e[0], e[1]); };
   if (o.fill) { trace(r, true); g.fillStyle = o.fill; g.fill(); }
   if (o.closed) { const k = Math.min(4, r.length - 1); for (let i = 1; i <= k; i++) r.push([r[i][0] + i * .5 + 1, r[i][1] - i * .7]); }   /* a hand never meets its own start */
@@ -54,7 +54,7 @@ const P = {                                                     /* at: where the
   t14:  { t:'drum', x:634, y:276, rx:62, ry:18, h:60, lugs:4, hit:[630,276], word:[700,238], name:'HIGH TOM' },
   kick: { t:'kick', x:550, y:452, r:118 },
   t18:  { t:'drum', x:326, y:392, rx:88, ry:24, h:126, lugs:5, hit:[332,392], word:[236,352], legs:1, name:'FLOOR TOM' },
-  snare:{ t:'drum', x:752, y:392, rx:76, ry:21, h:44, lugs:5, hit:[748,392], word:[846,372], stand:1 },
+  snare:{ t:'drum', x:752, y:392, rx:76, ry:21, h:44, lugs:5, hit:[748,392], word:[864,382], stand:1 },
   hat:  { t:'hat', x:900, y:322, rx:80, ry:15, hit:[862,312], word:[930,274], foot:[900,FLOOR] }
 };
 for (const k in P) Object.assign(P[k], { f:0, v:0, at:-9, name:P[k].name || k.toUpperCase(), side:1 });
@@ -66,8 +66,15 @@ let sel = 'snare', hover = null, words = [], openAt = -9, excited = 0, gaze = [0
 
 const shade = f => { const a = Math.min(1, f * 1.25); const c = [6, 6, 6].map((v, i) => Math.round(v + ([246, 245, 241][i] - v) * a)); return `rgb(${c})`; };
 const inner = p => p.f > .42 ? BG : INK;
+/* SAG in the picture: cymbals hang like wet cardboard, drums slump into themselves */
+const sagOf = k => Snd.of(k).SAG, seen = {}; const ease = (k, v) => seen[k] = (seen[k] ?? v) + (v - (seen[k] ?? v)) * .12;
+const hang = (cx, rx, a) => (x, y) => { const u = (x - cx) / rx; return [x, y + a * u * u]; };
+const slump = (p, a) => (x, y) => { const u = Math.max(-1, Math.min(1, (x - p.x) / p.rx)), t = Math.max(0, Math.min(1, (y - p.y + p.ry) / (p.h + p.ry))); return [x + (x - p.x) * .10 * a * Math.sin(t * 3.14) + a * 5 * (1 - t), y + a * (9 * (1 - u * u) * (1 - t) + 5 * u * (1 - t) + 4)]; };
 const line = k => hover === k ? 4.2 : 3;
 function cymbal(k) {
+  warp = hang(P[k].x, P[k].rx, ease(k, sagOf(k)) * 26); cymbalAt(k); warp = null;
+}
+function cymbalAt(k) {
   const p = P[k], e = now - p.at, rot = p.rot + (calm ? 0 : Math.exp(-e / .55) * Math.sin(e * 19) * .2 * p.v * p.side), y = p.y;
   ring(p.x, y, p.rx, p.ry, { rot, fill: shade(p.f), w: line(k), s: p.x });
   const c = inner(p);
@@ -81,10 +88,13 @@ function stand(x, y, fx, fy, o = {}) {
   if (!o.plain || 1) { const my = y + (fy - y) * .42, mx = x + (fx - x) * .4; ring(mx, my, 6, 5, { w: 2.2, fill: BG, s: x + 4 }); }
 }
 function drum(k) {
+  warp = slump(P[k], ease(k, sagOf(k)) * 1.0); drumAt(k); warp = null;
+}
+function drumAt(k) {
   const p = P[k], e = now - p.at, b = calm ? 0 : Math.exp(-e / .09) * 6 * p.v, x = p.x, y = p.y + b * .5, { rx, ry, h } = p, c = inner(p), f = shade(p.f);
-  if (p.legs) for (const u of [-.86, .1, .88]) { const lx = x + u * rx, ly = y + h * .55 + (1 - u * u) * ry; pen([lx, ly, lx + u * 7, FLOOR + (Math.abs(u) < .5 ? 4 : 0)], { w: 3, s: u * 9 + 4 }); }
+  const w0 = warp; warp = null; if (p.legs) for (const u of [-.86, .1, .88]) { const lx = x + u * rx, ly = y + h * .55 + (1 - u * u) * ry; pen([lx, ly, lx + u * 7, FLOOR + (Math.abs(u) < .5 ? 4 : 0)], { w: 3, s: u * 9 + 4 }); }
   if (p.stand) { pen([x, y + h + ry - 4, x, FLOOR - 40], { s: 41 }); pen([x, FLOOR - 42, x - 40, FLOOR], { s: 42 }); pen([x, FLOOR - 42, x + 38, FLOOR], { s: 43 }); pen([x, y + h + 34, x - 50, y + h + 6], { s: 44 }); pen([x, y + h + 34, x + 50, y + h + 6], { s: 45 }); }
-  const base = oval(x, y + h, rx * .985, ry, 0, 0, Math.PI, 9), body = [x + rx, y, ...base, x - rx, y];
+  warp = w0; const base = oval(x, y + h, rx * .985, ry, 0, 0, Math.PI, 9), body = [x + rx, y, ...base, x - rx, y];
   pen(body, { curve: 0, fill: f, w: 0, s: x }); pen([x - rx, y, x - rx * .985, y + h], { w: line(k), s: x + 1 }); pen([x + rx, y, x + rx * .985, y + h], { w: line(k), s: x + 2 }); arc(x, y + h, rx * .985, ry, 0, Math.PI, { w: line(k), s: x + 3 });
   arc(x, y + 11, rx, ry, .06, Math.PI - .06, { col: c, w: 2.2, s: x + 4 }); if (h > 50) arc(x, y + h - 11, rx, ry, .06, Math.PI - .06, { col: c, w: 2.2, s: x + 5 });
   for (let i = 0; i < p.lugs; i++) { const t = .5 + (Math.PI - 1) * i / (p.lugs - 1), lx = x + Math.cos(t) * rx, dy = Math.sin(t) * ry, a = y + 17 + dy, z = y + (h > 50 ? h - 16 : h - 5) + dy; if (h > 90) { pen([lx, a, lx, a + 26], { col: c, w: 4.2, s: i + 60 }); pen([lx, z - 24, lx, z], { col: c, w: 4.2, s: i + 70 }); } else pen([lx, a + 3, lx + 1, z - 3], { col: c, w: 4, s: i + 60 }); }
@@ -94,17 +104,20 @@ function drum(k) {
 function kick() {
   const p = P.kick, e = now - p.at, b = calm ? 0 : Math.exp(-e / .1) * p.v, r = p.r + b * 4, c = inner(p);
   pen([p.x - r * .8, p.y + r * .55, p.x - r * 1.02, FLOOR + 2], { w: 3.4, s: 81 }); pen([p.x + r * .8, p.y + r * .55, p.x + r * 1.02, FLOOR + 2], { w: 3.4, s: 82 });
+  const ks = ease('kick', sagOf('kick')); warp = (x, y) => { const v = (y - p.y) / p.r; return [x + (x - p.x) * .07 * ks * Math.max(0, v + .2), y + ks * 7 * (1 - ((x - p.x) / p.r) ** 2) * (v < 0 ? 1 : .15)]; };
   ring(p.x, p.y, r, r, { fill: BG, w: line('kick'), s: 83 }); ring(p.x, p.y, r - 13, r - 13, { fill: shade(p.f), w: 2.6, s: 84 });
   for (let i = 0; i < 10; i++) { const t = i * .6283 + .31, x = Math.cos(t), y = Math.sin(t); pen([p.x + x * (r + 5), p.y + y * (r + 5), p.x + x * (r - 16), p.y + y * (r - 16)], { w: 5, s: 90 + i }); }
   if (e < .22 && !calm) for (const u of [-1, 1]) for (const q of [-.3, 0, .3]) { const t = q + (u < 0 ? Math.PI : 0), a = r + 14 + e * 60, z = a + 12 * (1 - e / .22); pen([p.x + Math.cos(t) * a, p.y + 78 + Math.sin(t) * a * .4, p.x + Math.cos(t) * z, p.y + 78 + Math.sin(t) * z * .4], { w: 3, s: 85 + q }); }
   ['BA', 'DUM', 'TSSS'].forEach((t, i) => { const q = rows[i], hgt = 33 * (1 + .3 * q); write(t, p.x + 2, p.y - 47 + i * 48 - (calm ? 0 : q * 5), hgt, { mid: 1, col: c, s: 20 + i, w: 4.2 + 2.4 * q }); });
+  warp = null;
 }
 function hat() {
   const p = P.hat, e = now - p.at, w = calm ? 0 : Math.exp(-e / .25) * Math.sin(e * 24) * .09 * p.v, gap = 7 + 13 * Math.exp(-Math.max(0, now - openAt) / .9) * (now - openAt < 2.2), c = inner(p), f = shade(p.f), foot = Math.max(0, 1 - e / .12) * (p.kind === 'hatfoot');
   stand(p.x, p.y + 12, ...p.foot); pen([p.x - 12, FLOOR - 3, p.x - 58, FLOOR - 24 + foot * 14, p.x - 64, FLOOR - 16 + foot * 14, p.x - 20, FLOOR + 3], { closed: 1, fill: BG, w: 2.8, s: 101 });
-  ring(p.x, p.y + 7, p.rx, p.ry, { fill: f, w: line('hat'), s: 102 }); ring(p.x, p.y - gap + 7, p.rx, p.ry, { rot: w, fill: f, w: line('hat'), s: 103 });
+  const hs = ease('hat', sagOf('hat')); warp = hang(p.x, p.rx, hs * 15);
+  ring(p.x, p.y + 7, p.rx, p.ry, { fill: f, w: line('hat'), s: 102 }); warp = hang(p.x, p.rx, hs * 21); ring(p.x, p.y - gap + 7, p.rx, p.ry, { rot: w, fill: f, w: line('hat'), s: 103 });
   arc(p.x, p.y - gap + 7, p.rx * .72, p.ry * .68, .3, 1.5, { rot: w, col: c, w: 2, s: 104 }); arc(p.x, p.y - gap + 7, p.rx * .5, p.ry * .5, 1.8, 3, { rot: w, col: c, w: 2, s: 105 }); arc(p.x, p.y - gap + 5, p.rx * .2, p.ry * .8, 3.1, 6.3, { col: c, w: 2.4, s: 106 });
-  pen([p.x, p.y - gap - 5, p.x, p.y - gap - 34], { w: 3, s: 107 });
+  warp = null; pen([p.x, p.y - gap - 5, p.x, p.y - gap - 34], { w: 3, s: 107 });
 }
 
 /* ------------------------------------------------------------------ the drummer: mop of curls, big nose, moustache */
@@ -116,7 +129,7 @@ function tip(a, i) {
   let L = a.last, N = null;
   if (Groove.on && a.list.length) { const T = Groove.pos(), n = Groove.len, l = a.list; let j = 0; while (j < l.length && l[j].t <= T) j++;
     const pr = l[(j - 1 + l.length) % l.length], nx = l[j % l.length], c = { ...pr, t: now - (T - pr.t + (j ? 0 : n)) }; if (c.t > L.t) L = c; N = { ...nx, t: now + (nx.t - T) + (j < l.length ? 0 : n) }; if (now - a.last.t < .16) N = null; }
-  const s = now - L.t, idle = !L.k || (s > 1.5 && !N), from = L.k ? contact(L.k, i) : a.rest, gv = grip(L.k, a);
+  const s = Math.max(0, now - L.t), idle = !L.k || (s > 1.5 && !N), from = L.k ? contact(L.k, i) : a.rest, gv = grip(L.k, a);
   let c = from, v = gv, lift = (24 + 30 * Math.exp(-s / .13)) * (1 - Math.exp(-s / .035));
   if (idle) { const u = Math.min(1, L.k ? (s - 1.5) / .5 : 1), e = u * u * (3 - 2 * u), r = [a.rest[0], a.rest[1] + (calm ? 0 : Math.sin(now * 2.1 + i) * 3) + asleep * 26]; c = [from[0] + (r[0] - from[0]) * e, from[1] + (r[1] - from[1]) * e]; v = [gv[0] + (a.d * 58 - gv[0]) * e, gv[1] + (-44 - gv[1]) * e]; lift *= 1 - e; }
   if (N) { const dur = Math.min(.26, (N.t - L.t) * .9), u = 1 - (N.t - now) / dur; if (u > 0) { const e = u * u * (3 - 2 * u), to = contact(N.k, i), w = grip(N.k, a); c = [c[0] + (to[0] - c[0]) * e, c[1] + (to[1] - c[1]) * e]; v = [v[0] + (w[0] - v[0]) * e, v[1] + (w[1] - v[1]) * e]; lift = lift * (1 - u * u * u) + Math.sin(Math.PI * Math.min(1, u)) * (18 + 40 * N.v); } }
@@ -130,13 +143,14 @@ function limb(a, i) {
   tube([bx, by, t[0], t[1]], 4, { s: 130 + i, a: .7 }); ring(t[0], t[1], 6, 4.6, { rot: Math.atan2(uy, ux), fill: INK, w: 2, s: 132 + i });
   ring(h[0], h[1], 12.5, 11.5, { fill: BG, w: 3, s: 134 + i }); for (const q of [-4, 1.5, 7]) pen([h[0] + q - 1, h[1] - 7, h[0] + q, h[1] + 2], { w: 2, s: 136 + q, a: .6 });
 }
-let asleep = 0;
+let asleep = 0, tired = .6;
 function drummer() {
-  const h = Snd.mix.HAUDRAUF, k = P.kick, nod = calm ? 0 : Math.exp(-(now - k.at) / .11) * 6 * k.v + excited * Math.sin(now * 13) * 1.5, y = 110 + nod + asleep * 14, x = 550 + asleep * 8 + gaze[0] * 3, lean = asleep * .16;
+  tired += (Snd.sagAll() - tired) * .1; const T = tired; ARM.forEach(a => a.s[1] = 206 + 15 * T);
+  const h = Snd.mix.HAUDRAUF, k = P.kick, nod = calm ? 0 : Math.exp(-(now - k.at) / .11) * 6 * k.v + excited * Math.sin(now * 13) * 1.5, y = 104 + 17 * T + nod + asleep * 12, x = 550 + asleep * 8 + T * 5 + gaze[0] * 3, lean = asleep * .12 + T * .07;
   /* body: singlet with a number */
   pen([526, 158 + nod, 528, 188], { w: 3, s: 140 }); pen([574, 158 + nod, 572, 188], { w: 3, s: 141 });
-  pen([516, 186, 498, 192, 488, 214, 496, 262, 494, 350, 606, 350, 604, 262, 612, 214, 602, 192, 584, 186], { curve: 1, fill: BG, w: 3, s: 142 }); pen([516, 186, 526, 206, 550, 214, 574, 206, 584, 186], { curve: 1, fill: BG, w: 3, s: 143 });
-  write('34', 551, 240, 25, { mid: 1, s: 7, w: 3.6 });
+  pen([516, 186 + 9 * T, 498, 192 + 14 * T, 487, 214 + 14 * T, 494, 262 + 6 * T, 494, 350, 606, 350, 606, 262 + 6 * T, 613, 214 + 14 * T, 602, 192 + 14 * T, 584, 186 + 9 * T], { curve: 1, fill: BG, w: 3, s: 142 }); pen([516, 186 + 9 * T, 526, 206 + 8 * T, 550, 214 + 8 * T, 574, 206 + 8 * T, 584, 186 + 9 * T], { curve: 1, fill: BG, w: 3, s: 143 });
+  write('34', 551, 240 + 8 * T, 25, { mid: 1, s: 7, w: 3.6 });
   g.save(); g.translate(x, y); g.rotate(lean); g.scale(1.1, 1.1);
   /* ears, head */
   for (const u of [-1, 1]) arc(u * 47, 2, 10, 13.5, u > 0 ? -1.5 : 1.7, u > 0 ? 1.7 : 4.7, { fill: BG, w: 3, s: 150 + u });
@@ -149,14 +163,14 @@ function drummer() {
   const open = asleep < .5, hot = excited > .45;
   for (const u of [-1, 1]) { const ex = u * 17, ey = -6;
     if (!open) arc(ex, ey, 8, 4, .1, 3, { w: 2.8, s: 155 + u }); else if (hot && P.crash.at > now - .35) { pen([ex - u * 7, ey - 6, ex + u * 4, ey, ex - u * 7, ey + 6], { w: 3, s: 157 + u }); }
-    else { ring(ex, ey, 9.5, 10.5, { fill: BG, w: 2.6, s: 155 + u }); const blink = !calm && (now * .37 % 1) < .02; blink ? pen([ex - 7, ey, ex + 7, ey], { w: 2.6 }) : ring(ex + gaze[0] * 5, ey + gaze[1] * 5, 2.8, 3.2, { fill: INK, w: 2, s: 159 }); }
+    else { ring(ex, ey, 9.5, 10.5, { fill: BG, w: 2.6, s: 155 + u }); const blink = !calm && (now * .37 % 1) < .02; blink ? pen([ex - 7, ey, ex + 7, ey], { w: 2.6 }) : ring(ex + gaze[0] * 5, ey + gaze[1] * 5, 2.8, 3.2, { fill: INK, w: 2, s: 159 }); const lid = (T * .72 - excited * .5 - h * .3) * 17; if (lid > 2) { pen([ex - 11, ey - 14, ex + 11, ey - 14, ex + 11, ey - 11 + lid, ex - 11, ey - 11 + lid], { closed: 1, fill: BG, col: BG, w: 1, a: 0, s: 160 }); pen([ex - 10, ey - 11 + lid + 1, ex, ey - 11 + lid - 1, ex + 10, ey - 11 + lid + 1], { curve: 1, w: 3, s: 160 + u }); } }
     pen([ex - u * 10, ey - 21 + 17 * h - excited * 4, ex + u * 2, ey - 22 + 5 * h - excited * 6, ex + u * 13, ey - 15 - 8 * h - excited * 3], { curve: 1, w: 5, s: 161 + u }); }
   /* nose, moustache, mouth */
   const my = 31 + excited * 2;
   if (asleep > .5) ring(4, my + 5, 5, 6, { w: 2.6, fill: BG, s: 170 });
   else if (h > .72) { pen([-17, my, 17, my, 15, my + 13, -15, my + 13], { closed: 1, fill: BG, w: 2.8, s: 171 }); for (const q of [-8, 0, 8]) pen([q, my + 1, q, my + 12], { w: 2, s: 172 + q }); pen([-16, my + 6.5, 16, my + 6.5], { w: 2, s: 173 }); }
   else if (excited > .35) { const o = 4 + 7.5 * excited; ring(0, my + 5, 13, o, { fill: BG, w: 3, s: 174 }); arc(0, my + 5 + o * .4, 7, o * .4, 3.3, 6.1, { w: 2, s: 175 }); }
-  else arc(0, my - 2, 15, 9, .25, 2.9, { w: 3, s: 176 });
+  else pen([-15, my - 1, -8, my + 6 - 3 * T, 2, my + 7 - 3 * T, 11, my + 3 + 2 * T, 16, my - 2 + 5 * T], { curve: 1, w: 3, s: 176 });
   const wag = calm ? 0 : gaze[0] * -5 + Math.sin(now * 12) * 5 * excited, len = 30 + 7 * h + excited * 6, bush = 1 + .35 * h;
   for (let q = -3; q <= 3; q++) { const x0 = q * 4.4, b = 57 - q * q * .7, e = len - Math.abs(q) * 5.5, k = q * bush; pen([x0, b, x0 * .9 + wag * .4 + k, b + e * .5, wag + k * 1.5 + 2, b + e], { curve: 1, w: 3.1, s: 190 + q, a: 1.6 }); }
   pen([-7, 50.5, 7, 50.5], { w: 3.2, s: 199 });
@@ -168,22 +182,23 @@ function drummer() {
 /* ------------------------------------------------------------------ the strip below */
 const KITS = ['DRY', 'HALL', 'DARK', 'HARD', 'SNAP']; let kit = 0, drag = null, tipT = 0;
 const KNOB = [
-  { id:'LEVEL', x:350, y:684, r:25, own:1, def:.75 }, { id:'TUNE', x:458, y:684, r:25, own:1, def:.5 }, { id:'DAMP', x:566, y:684, r:25, own:1, def:0 },
+  { id:'LEVEL', x:310, y:684, r:23, own:1, def:.75 }, { id:'TUNE', x:399, y:684, r:23, own:1, def:.5 }, { id:'DAMP', x:488, y:684, r:23, own:1, def:0 }, { id:'SAG', x:592, y:675, r:28, own:1, drip:1 },
   { id:'ROOM', x:744, y:684, r:25, def:.4 }, { id:'HAUDRAUF', x:880, y:670, r:35, def:.2, big:1 }, { id:'VOLUME', x:1016, y:684, r:25, def:.75 }];
 const get = k => k.own ? Snd.of(sel)[k.id] : Snd.mix[k.id];
 const set = (k, v) => { v = Math.max(0, Math.min(1, v)); if (k.own) Snd.of(sel)[k.id] = v; else { Snd.mix[k.id] = v; Snd.knobs(); } };
 function knob(k, i) {
   const v = get(k), a = 2.36 + v * 4.71, c = Math.cos(a), s = Math.sin(a), hot = drag && drag.k === k || hover === k.id, { x, y, r } = k;
   if (k.big) { const p = []; for (let j = 0; j < 28; j++) { const t = j / 28 * 6.2832, q = j % 2 ? r + 5 : r + 8 + v * (7 + 9 * hash(j)); p.push(x + Math.cos(t) * q, y + Math.sin(t) * q * .96); } pen(p, { closed: 1, w: 2.4, s: 200, a: 1 + v * 1.6 }); }
-  else for (const t of k.id === 'TUNE' ? [2.36, 4.715, 7.07] : [2.36, 7.07]) pen([x + Math.cos(t) * (r + 5), y + Math.sin(t) * (r + 5), x + Math.cos(t) * (r + 11), y + Math.sin(t) * (r + 11)], { w: 2.2, s: 201 + t });
-  ring(x, y, r, r, { fill: BG, w: hot ? 4 : 3, s: 210 + i }); pen([x + c * r * .25, y + s * r * .25, x + c * r * .86, y + s * r * .86], { w: k.big ? 6 : 4.6, s: 220 + i, a: .6 });
-  write(drag && drag.k === k ? Math.round(v * 100) : k.id, x, 731, k.big ? 14 : 12.5, { mid: 1, s: 30 + i });
+  else if (!k.drip) for (const t of k.id === 'TUNE' ? [2.36, 4.715, 7.07] : [2.36, 7.07]) pen([x + Math.cos(t) * (r + 5), y + Math.sin(t) * (r + 5), x + Math.cos(t) * (r + 11), y + Math.sin(t) * (r + 11)], { w: 2.2, s: 201 + t });
+  if (k.drip) { const d = v * 14; pen([x - r, y, x - r * .72, y - r * .72, x, y - r, x + r * .72, y - r * .72, x + r, y, x + r * .8, y + r * .66, x + r * .42, y + r * .8 + d * .25, x + r * .26, y + r * .9 + d, x + r * .06, y + r * .86 + d * .4, x - r * .2, y + r * .95 + d * .15, x - r * .4, y + r * .9 + d * .55, x - r * .6, y + r * .72 + d * .1], { curve: 1, closed: 1, fill: BG, w: hot ? 4 : 3, s: 210 + i }); }
+  else ring(x, y, r, r, { fill: BG, w: hot ? 4 : 3, s: 210 + i }); pen([x + c * r * .25, y + s * r * .25, x + c * r * .86, y + s * r * .86], { w: k.big ? 6 : 4.6, s: 220 + i, a: .6 });
+  write(drag && drag.k === k ? Math.round(v * 100) : k.id, x, 731, k.big || k.drip ? 14 : 12.5, { mid: 1, s: 30 + i });
 }
 function strip() {
-  pen([26, 602, 300, 605, 640, 601, 1074, 604], { curve: 1, w: 2.6, s: 230 }); pen([262, 624, 264, 738], { w: 2, col: DIM, s: 231 }); pen([656, 624, 654, 738], { w: 2, col: DIM, s: 232 });
+  pen([26, 602, 300, 605, 640, 601, 1074, 604], { curve: 1, w: 2.6, s: 230 }); pen([250, 624, 252, 738], { w: 2, col: DIM, s: 231 }); pen([664, 624, 662, 738], { w: 2, col: DIM, s: 232 });
   ring(80, 676, 30, 30, { fill: BG, w: hover === 'play' ? 4 : 3, s: 233 }); Groove.on ? pen([70, 666, 90, 666, 90, 686, 70, 686], { closed: 1, fill: INK, s: 234 }) : pen([72, 661, 95, 676, 72, 691], { closed: 1, fill: INK, s: 235 });
-  write('GROOVE', 126, 664, 17, { s: 50 }); write('92 BPM', 127, 692, 12.5, { s: 51, col: DIM });
-  write(P[sel].name, 458, 627, 17, { mid: 1, s: 52 }); KNOB.forEach(knob);
+  write('GROOVE', 122, 664, 17, { s: 50 }); write('92 BPM', 123, 692, 12.5, { s: 51, col: DIM });
+  write(P[sel].name, 443, 627, 17, { mid: 1, s: 52 }); KNOB.forEach(knob);
 }
 function top() {
   pen([48, 30, 36, 41, 48, 52], { w: hover === 'prev' ? 5 : 3.6, s: 240 }); const w = penWidth(KITS[kit], 22); write(KITS[kit], 66, 41, 22, { s: 53 }); pen([84 + w, 30, 96 + w, 41, 84 + w, 52], { w: hover === 'next' ? 5 : 3.6, s: 241 });
@@ -204,19 +219,19 @@ function choose(k, t, state) {                                  /* which hand? t
   let best = 0, cost = 1e9; ARM.forEach((a, i) => { const s = state[i], dt = t - s.t; let c = Math.abs(P[k].hit[0] - a.s[0]) + (dt < .03 ? 2000 : dt < .1 && s.k !== k ? 260 : 0) + (s.k === k && dt < .24 ? 170 : 0); if (c < cost) { cost = c; best = i; } }); state[best] = { t, k }; return best;
 }
 function hit(name, v) {
-  Snd.start().then?.(() => {}); wake(); const k = OF[name] || name; v = Math.max(.05, Math.min(1, v + (Math.random() - .5) * .08)); if (Snd.ready) Snd.play(name, v, 0, k); else Snd.loading.then(() => Snd.play(name, v, 0, k));
-  if (P[k].hit && name !== 'hatfoot') { const i = choose(k, now, ARM.map(a => a.last)); ARM[i].last = { t: now, k, v }; }
-  sel = k; show(name, v);
+  Snd.start().then?.(() => {}); wake(); const k = OF[name] || name; v = Math.max(.05, Math.min(1, v + (Math.random() - .5) * .08)); const go = () => { const d = Snd.late(k, v); Snd.play(name, v, Snd.ctx.currentTime + d, k); return d; }; let d = 0; if (Snd.ready) d = go(); else Snd.loading.then(go);
+  if (P[k].hit && name !== 'hatfoot') { const i = choose(k, now, ARM.map(a => a.last)); ARM[i].last = { t: now + d, k, v }; }
+  sel = k; if (d > .012) setTimeout(() => show(name, v), d * 1000); else show(name, v);
 }
 const KIND = { h_t:'hat', h_c:'hat', h_h:'hatopen', h_f:'hatfoot' };
 const Groove = { on:false, t0:0, len:1, ev:null, i:0, s:0, n:0,
   time: () => Snd.ctx.currentTime - (Snd.ctx.outputLatency || 0), pos(){ const t = this.time() - this.t0; return ((t % this.len) + this.len) % this.len; },
   async toggle(){ if (this.on) { this.on = false; return; } await Snd.start(); wake();
     if (!this.ev) { this.len = Snd.kit.len; this.ev = Snd.kit.groove.map(([t, n, v]) => ({ t: Math.max(0, t), n: KIND[n] || n, v })); const st = [{ t:-9 }, { t:-9 }]; for (const e of this.ev) { e.k = OF[e.n] || e.n; if (P[e.k].hit && e.n !== 'hatfoot') ARM[choose(e.k, e.t, st)].list.push(e); } }
-    this.t0 = Snd.ctx.currentTime + .12; this.i = this.s = 0; this.on = true; this.pump(); },
+    this.t0 = Snd.ctx.currentTime + .12; this.s = 0; this.q = []; this.on = true; this.pump(); },
   at(i){ const n = this.ev.length; return this.t0 + Math.floor(i / n) * this.len + this.ev[i % n].t; },
-  pump(){ if (!this.on) return; const c = Snd.ctx.currentTime; while (this.at(this.s) < c + .18) { const e = this.ev[this.s++ % this.ev.length]; Snd.play(e.n, e.v, this.at(this.s - 1), e.k); } setTimeout(() => this.pump(), 40); },
-  look(){ const t = this.time(); while (this.at(this.i) <= t) { const e = this.ev[this.i++ % this.ev.length]; show(e.n, e.v); } } };
+  pump(){ if (!this.on) return; const c = Snd.ctx.currentTime; while (this.at(this.s) < c + .3) { const e = this.ev[this.s % this.ev.length], t = this.at(this.s++) + (e.d = Snd.late(e.k, e.v)); Snd.play(e.n, e.v, t, e.k); this.q.push([t, e.n, e.v]); } this.q.sort((a, b) => a[0] - b[0]); setTimeout(() => this.pump(), 40); },
+  look(){ const t = this.time(); while (this.q.length && this.q[0][0] <= t) { const [, n, v] = this.q.shift(); show(n, v); } } };
 const wake = () => { lastAny = now; };
 
 /* ------------------------------------------------------------------ mouse and keys */
@@ -235,7 +250,7 @@ function under(x, y) {
 }
 const where = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
 cv.addEventListener('pointerdown', e => { cv.focus({ preventScroll: true }); const [x, y] = where(e), u = under(x, y); Snd.start(); if (!u) return; e.preventDefault();
-  if (u.knob) { if (e.detail === 2 || now - tipT < .3 && drag0 === u.knob) set(u.knob, u.knob.def); tipT = now; drag0 = u.knob; drag = { k: u.knob, y, v: get(u.knob) }; cv.setPointerCapture(e.pointerId); }
+  if (u.knob) { if (e.detail === 2 || now - tipT < .3 && drag0 === u.knob) set(u.knob, u.knob.def ?? Snd.START[sel]); tipT = now; drag0 = u.knob; drag = { k: u.knob, y, v: get(u.knob) }; cv.setPointerCapture(e.pointerId); }
   else if (u.id === 'play') Groove.toggle(); else if (u.id === 'prev' || u.id === 'next') kit = (kit + (u.id === 'next' ? 1 : 4)) % 5; else hit(u.n, .88); });
 let drag0 = null;
 cv.addEventListener('pointermove', e => { const [x, y] = where(e); if (drag) { set(drag.k, drag.v + (drag.y - y) / (e.shiftKey ? 700 : 170)); return; } const u = under(x, y); hover = u && u.id; cv.style.cursor = u ? (u.knob ? 'ns-resize' : 'pointer') : 'default'; });
