@@ -1,7 +1,7 @@
 # HANDOFF BADUMTSSS
 
-**Stand 29.12.2026:** 1.2 ist draußen (Show nach Tempo). Auf dem Branch `sleep` liegt das Einschlafen bei langsamen Songs (Testversion, Labels `test` und `hold`).
-**Nächster Schritt:** nach dem Okay `test` weg, PR auf ready, Label `mac` dran, `hold` weg, dann pushen. Vorher im Homepage-Repo eine Zeile ins Manual (`tools/manuals/content.py`, Abschnitt THE SHOW) als Entwurfs-PR mit `after-release`.
+**Stand 29.12.2026:** 1.3 ist freigegeben: Bei langsamen Songs schläft er ein und spielt weiter. Das Kartenbild kommt von selbst aus dem Release, der Manual-Abschnitt liegt im Homepage-Repo als PR mit `after-release`, der Discord-Post folgt aus CHANGES.md.
+**Nächster Schritt:** nichts offen. In einer echten DAW noch nicht ausprobiert: das Ziehen des Wortes GROOVE in die Spur, Show und Schlaf mit laufendem Song.
 
 **Entscheidungen**
 - Kritzelzeichnung weiß auf schwarz, Trommler mit Glatze und Ziegenbart, ganzes Schlagzeug, Gespieltes blitzt auf. HAUDRAUF = der große Regler.
