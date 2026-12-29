@@ -4,7 +4,7 @@
 
 static const swtd::TipText kTips[] = {
     { "GROOVE", u8"He plays. Every kit has a groove of its own. While your song runs he follows it, bar by bar. Drag the word GROOVE into your song and you have it as MIDI." },
-    { "PROMILLE", u8"How much he has had. 0.0: sober, everything sits on the grid. 1.0: every drum has its own clock, the snare is early, the kick stumbles in late. From 1.5 on he loses a stroke now and then. It counts for his groove and for the notes in your song, not for what you play by hand." },
+    { "PROMILLE", u8"How much he has had. 0.0: sober, everything sits on the grid. 1.0: every drum has its own clock, the snare is early, the kick stumbles in late. From 1.5 on the sticks no longer agree, and in his own groove he loses a stroke now and then. It staggers the notes in your running song too, but not what you play by hand while it stands still." },
     { "LEVEL", u8"How loud this drum is. Hit a drum to choose it." },
     { "TUNE", u8"This drum up to seven semitones higher or lower." },
     { "DAMP", u8"A towel on this drum. Up: it stops sooner." },

@@ -111,7 +111,7 @@ private:
 class Room
 {
 public:
-    void prepare() { a.prepare(128, 7); b.prepare(1024, 160); }
+    void prepare(double sr) { a.prepare(128, 7); b.prepare(1024, 2 + (int)(2.5 * sr / 1024)); }      /* the longest room lasts 2.4 s */
     void clear() { a.clear(); b.clear(); }
     void run(const RoomSpectra &s, const float *l, const float *r, float *ol, float *orr, int n) { for (int i = 0; i < n; i++) { ol[i] = orr[i] = 0; } a.run(s.near_, l, r, ol, orr, n); b.run(s.far_, l, r, ol, orr, n); }
 private:

@@ -10,7 +10,7 @@ static const swtd::ManLine kManual[] = {
     { 'H', "SAG", "" },
     { 'P', "Not a compressor: it is how he plays and how the skin answers. Every drum has its own SAG. The stroke lands a little late, the head starts sharp and sinks, the sound swells behind it, and a hard kick drags the hats down for a moment. In the picture the cymbals hang.", "" },
     { 'H', "PROMILLE", "" },
-    { 'P', "At 0.0 he plays what is written. At 1.0 every drum runs on its own clock: the snare comes early, the kick late, the hats walk almost straight. That is no swing knob, the kick and the snare go different ways. Above 1.5 the sticks no longer agree and a soft stroke gets lost.", "" },
+    { 'P', "At 0.0 he plays what is written. At 1.0 every drum runs on its own clock: the snare comes early, the kick late, the hats walk almost straight. That is no swing knob, the kick and the snare go different ways. Above 1.5 the sticks no longer agree, and in his own groove a soft stroke gets lost.", "" },
     { 'P', "It works on his own groove and on the notes in your song. What you play by hand while the song stands still stays as you play it.", "" },
     { 'H', "GROOVE", "" },
     { 'P', "Every kit has one. With the song standing still he plays in the kit's tempo, with the song running he follows it. Drag the word GROOVE into your song, or click the kit's name and choose \"Groove as a MIDI file\": the notes lie on the grid, PROMILLE does the rest.", "" },

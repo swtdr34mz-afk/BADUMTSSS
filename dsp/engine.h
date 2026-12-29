@@ -34,7 +34,7 @@ public:
 
     void prepare(double rate)
     {
-        sr = rate; sinc(); room.prepare(); wow.prepare(rate); par.set(sr, -34, 8, .004, .12, 12); bus.set(sr, -13, 1.8f, .018, .16, 1);
+        sr = rate; sinc(); room.prepare(rate); wow.prepare(rate); par.set(sr, -34, 8, .004, .12, 12); bus.set(sr, -13, 1.8f, .018, .16, 1);
         hp60.hp(sr, 60, .707); lp38.lp(sr, 3800, .707); low.ls(sr, 95, .7, .5); hp27.hp(sr, 27, .707); mid.pk(sr, 3300, .7, -1); air.hs(sr, 8000, .7, -2); top.lp(sr, 13500, .707);
         for (int o = 0; o < NL; o++) { hands[o] = {}; sway[o] = {}; } first = true; reset();
     }
@@ -56,12 +56,11 @@ public:
     struct Place { bool grid = false; int step = 0; double len = 0; bool ghost = false, own = false; };
     void strike(int art, float v, int off, const Place &at)
     {
-        if (kit == nullptr || art < 0 || art >= NA || v <= 0) return; const int o = LANE_OF[art]; const Sag &p = sagOf(o); const float s = k.sag[o], x = k.promille, d = hands[o](dice);
+        if (kit == nullptr || art < 0 || art >= NA || v <= 0) return; const int o = LANE_OF[art]; const Sag &p = sagOf(o); const float s = k.sag[o], x = at.grid ? k.promille : 0.f, d = hands[o](dice);      /* PROMILLE: his groove and the song's notes. What a hand plays stays as it was played */
         if (art == A_HAT && s > .01f && v + .16f * s * foot(dice) > .66f + .5f * std::max(0.f, 1 - s / .3f)) art = A_HATC;      /* the foot is lazy too */
         double late = .001 * std::max(0.f, s * (p.late + p.lazy * (1 - v) + p.drift * d)); v = std::clamp(v * (1 + .10f * s * d), .004f, 1.f);
         const float over = std::max(0.f, x - 1), z = std::max(0.f, x - 1.5f) / 1.5f, w = sway[o](dice);
         if (at.grid) { const float a = x <= 1 ? x : 1 + .25f * over; late += at.len * std::max(0.f, a * (push(kit->index, art, at.step, at.ghost) - earliest(kit->index)) + (o == HAT || o == RIDE ? .035f : .07f) * over * w); }      /* the earliest one stands on the beat, all others behind it */
-        else late += .006 * over * std::abs(w);
         v = std::clamp(v * (1 + .07f * over * w), .004f, 1.f);
         if (z > 0) {
             if (at.own && v < .7f && dice() < .16f * z) return;                                              /* he forgets one */

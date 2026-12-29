@@ -45,7 +45,7 @@ void Cup::paint(juce::Graphics &g) { round(g, getLocalBounds().toFloat(), isMous
 Panel::Panel(BadumtsssProcessor &p) : proc(p)
 {
     setOpaque(true); for (int i = 0; i < pen::KNOBS; i++) addAndMakeVisible(knobs.add(new Knob(*this, i))); help.withManual(kManual, "BADUMTSSS"); addAndMakeVisible(help); addAndMakeVisible(kofi); tag = juce::ImageFileFormat::loadFrom(BinaryData::swtdr34mztag_png, (size_t)BinaryData::swtdr34mztag_pngSize);
-    entry.setJustification(juce::Justification::centredLeft); entry.setInputRestrictions(20); entry.setSelectAllWhenFocused(true); entry.setTextToShowWhenEmpty("NAME", INK.withAlpha(.4f)); entry.setColour(juce::TextEditor::backgroundColourId, NIGHT); entry.setColour(juce::TextEditor::outlineColourId, DIM); entry.setColour(juce::TextEditor::focusedOutlineColourId, INK); entry.setColour(juce::TextEditor::textColourId, INK); entry.setColour(juce::TextEditor::highlightColourId, INK.withAlpha(.3f)); entry.setColour(juce::TextEditor::highlightedTextColourId, juce::Colours::white); entry.setColour(juce::CaretComponent::caretColourId, INK);
+    entry.setJustification(juce::Justification::centredLeft); entry.setInputRestrictions(20, juce::String::fromUTF8("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 \xc3\x84\xc3\x96\xc3\x9c\xc3\xa4\xc3\xb6\xc3\xbc.-_+&!'(),#%"));      /* what the pen can write */ entry.setSelectAllWhenFocused(true); entry.setTextToShowWhenEmpty("NAME", INK.withAlpha(.4f)); entry.setColour(juce::TextEditor::backgroundColourId, NIGHT); entry.setColour(juce::TextEditor::outlineColourId, DIM); entry.setColour(juce::TextEditor::focusedOutlineColourId, INK); entry.setColour(juce::TextEditor::textColourId, INK); entry.setColour(juce::TextEditor::highlightColourId, INK.withAlpha(.3f)); entry.setColour(juce::TextEditor::highlightedTextColourId, juce::Colours::white); entry.setColour(juce::CaretComponent::caretColourId, INK);
     entry.onReturnKey = [this] { done(true); }; entry.onEscapeKey = [this] { done(false); }; entry.onFocusLost = [this] { done(false); }; addChildComponent(entry);
     for (int a = 0; a < bd::NA; a++) heard[a] = proc.engine.heard[a].load() >> 9; began = seconds(); startTimerHz(60);
 }
@@ -101,7 +101,7 @@ void Panel::mouseDrag(const juce::MouseEvent &e)
 }
 void Panel::mouseUp(const juce::MouseEvent &) { if (wordHeld) proc.toggleGroove(); wordHeld = false; }
 /* the row: the five kits, then the player's own */
-void Panel::step(int d) { const auto own = userpresets::names(); const int n = 5 + own.size(); const auto u = proc.userName(); const int at = u.isNotEmpty() && own.contains(u) ? 5 + own.indexOf(u) : proc.whole(KIT), to = (at + d + n) % n; if (to < 5) proc.setCurrentProgram(to); else userpresets::load(proc, own[to - 5]); }
+void Panel::step(int d) { const auto own = userpresets::names(); const int n = 5 + own.size(); const auto u = proc.userName(); const int at = u.isNotEmpty() && own.contains(u) ? 5 + own.indexOf(u) : proc.whole(KIT), to = (at + d + n) % n; swtd::gestureTouch(this, proc.param(KIT)); if (to < 5) proc.setCurrentProgram(to); else userpresets::load(proc, own[to - 5]); }
 void Panel::askName() { entry.setText(proc.userName(), false); entry.setVisible(true); entry.toFront(false); entry.grabKeyboardFocus(); }
 void Panel::done(bool keep) { if (!entry.isVisible()) return; const auto t = entry.getText(); entry.setVisible(false); if (keep && t.trim().isNotEmpty()) { says = userpresets::save(proc, t, proc.userName()).isNotEmpty() ? "SAVED" : "NOT SAVED"; note = seconds() - began + 1.5; } }
 void Panel::menu()
@@ -111,8 +111,8 @@ void Panel::menu()
     m.addSeparator(); o.addItem(MIX, "MIX: all drums in one", true, proc.whole(OUTS) == 0); o.addItem(SPLIT, "SPLIT: every drum its own output", true, proc.whole(OUTS) == 1); m.addSubMenu("OUTPUTS", o); m.addItem(MIDI, "Groove as a MIDI file");
     const float s = scale(); juce::Component::SafePointer<Panel> me(this); m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withTargetScreenArea(localAreaToGlobal(juce::Rectangle<float>(36 * s, 22 * s, 160 * s, 58 * s).toNearestInt())), [me, own, u](int r) {
         if (me == nullptr || r == 0) return; auto &p = me->proc; auto say = [&](const juce::String &t) { me->says = t; me->note = seconds() - me->began + 1.5; };
-        if (r >= OWN) userpresets::load(p, own[r - OWN]); else if (r >= FACTORY) p.setCurrentProgram(r - FACTORY); else if (r == ASK) me->askName(); else if (r == OVER) say(userpresets::save(p, u, u).isNotEmpty() ? "SAVED" : "NOT SAVED");
-        else if (r == DEL) { userpresets::file(u).moveToTrash(); p.setCurrentProgram(p.whole(KIT)); } else if (r == OPEN) { userpresets::folder().createDirectory(); userpresets::folder().startAsProcess(); } else if (r == MIX || r == SPLIT) { swtd::gestureTouch(me, p.param(OUTS)); p.put(OUTS, r == SPLIT ? 1.f : 0.f); }
+        if (r >= FACTORY) swtd::gestureTouch(me, p.param(KIT)); if (r >= OWN) userpresets::load(p, own[r - OWN]); else if (r >= FACTORY) p.setCurrentProgram(r - FACTORY); else if (r == ASK) me->askName(); else if (r == OVER) say(userpresets::save(p, u, u).isNotEmpty() ? "SAVED" : "NOT SAVED");
+        else if (r == DEL) { userpresets::file(u).moveToTrash(); p.setUserName({}); say("DELETED"); } else if (r == OPEN) { userpresets::folder().createDirectory(); userpresets::folder().startAsProcess(); } else if (r == MIX || r == SPLIT) { swtd::gestureTouch(me, p.param(OUTS)); p.put(OUTS, r == SPLIT ? 1.f : 0.f); }
         else if (r == MIDI) { const auto f = p.writeGroove(swtd::folder::of("BADUMTSSS").getChildFile("Grooves")); if (f.existsAsFile()) f.revealToUser(); else say("NOT SAVED"); } });
 }
 }

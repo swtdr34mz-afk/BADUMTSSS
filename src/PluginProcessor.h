@@ -58,7 +58,7 @@ public:
     bool waits() const { return groove.load() && !songRuns.load() && !alone.load(); }
     juce::File writeGroove(const juce::File &folder) const;      /* as a MIDI file, on the grid */
     float shownBpm() const { return songRuns.load() ? songBpm.load() : bd::GROOVES[whole(bdp::KIT)].bpm; }
-    bool loading() const { return playing.load() != whole(bdp::KIT); }
+    bool loading() const { return playing.load() != whole(bdp::KIT) || std::abs(playingRate.load() - rate.load()) > .5; }
     bool waitUntilLoaded(int ms);
     bd::Engine engine;
 
@@ -75,7 +75,7 @@ private:
     juce::SharedResourcePointer<kits::Bank> bank;
     /* a kit on its way: 0 free, 1 ready for the engine, 2 the one that plays, 3 still ringing, 4 done with */
     struct Slot { std::shared_ptr<bd::Kit> kit; std::shared_ptr<const bd::RoomSpectra> room; std::atomic<int> state { 0 }; } slots[6];
-    std::atomic<int> playing { -1 }, handed { -1 }; std::atomic<double> rate { 0 }; double handedRate = 0;
+    std::atomic<int> playing { -1 }, handed { -1 }; std::atomic<double> rate { 0 }, playingRate { 0 }; double handedRate = 0;
     std::array<juce::RangedAudioParameter *, bdp::NPARAM> params {}; std::array<std::atomic<float> *, bdp::NPARAM> raw {};
     std::atomic<float> pad[bd::NA]; std::atomic<bool> groove { false }, alone { false }, songRuns { false }; std::atomic<float> songBpm { 120 }; std::vector<float> spare;
     juce::CriticalSection nameLock; juce::String user;

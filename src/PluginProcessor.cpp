@@ -59,7 +59,7 @@ bool BadumtsssProcessor::isBusesLayoutSupported(const BusesLayout &l) const
 }
 void BadumtsssProcessor::prepareToPlay(double sr, int block)
 {
-    engine.prepare(sr); rate = sr; spare.assign((size_t)juce::jmax(64, block), 0.f); if (!isThreadRunning()) startThread(); notify();
+    engine.prepare(sr); rate = sr; spare.assign((size_t)juce::jmax(2048, block), 0.f); if (!isThreadRunning()) startThread(); notify();
 }
 /* ---- the loader */
 void BadumtsssProcessor::run()
@@ -71,7 +71,7 @@ void BadumtsssProcessor::run()
         auto give = [&] { for (;;) { for (auto &s : slots) { int ready = 1; if (s.state.compare_exchange_strong(ready, 5)) { s.kit = kit; s.room = room; s.state = 1; return; } } for (auto &s : slots) if (s.state.load() == 0) { s.kit = kit; s.room = room; s.state = 1; return; } if (threadShouldExit()) return; for (auto &s : slots) if (s.state.load() == 4) { s.kit.reset(); s.room.reset(); s.state = 0; } wait(20); } };
         if (first) { give(); handed = want; handedRate = sr; }      /* nothing sounds yet: play what is there while the rest is unpacked */
         bank->fill(*kit, stop); if (threadShouldExit()) return; if (!kit->whole.load()) { if (first) handed = -2; continue; }
-        if (!first) { give(); handed = want; handedRate = sr; } playing = want;
+        if (!first) { give(); handed = want; handedRate = sr; } playingRate = sr; playing = want;
     }
 }
 /* the audio side: a new kit, and which of the old ones nobody hears any more */
@@ -103,7 +103,7 @@ void BadumtsssProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiB
     for (const auto meta : midi) { if (meta.numBytes > 3) continue; const auto m = meta.getMessage(); if (!midiLearn.handle(m, *this, false)) handle(m, juce::jlimit(0, n - 1, meta.samplePosition)); }
     float *outs[2 * (bd::NL + 1)] {}; bool any = false; if (whole(OUTS) == 1) for (int i = 0; i <= bd::NL; i++) if (auto *b = getBus(false, i + 1); b != nullptr && b->isEnabled()) { const int c = getChannelIndexInProcessBlockBuffer(false, i + 1, 0); if (c >= 0 && c + 1 < buf.getNumChannels()) { outs[2 * i] = buf.getWritePointer(c); outs[2 * i + 1] = buf.getWritePointer(c + 1); any = true; } }
     if (getMainBusNumOutputChannels() >= 2) engine.run(buf.getWritePointer(0), buf.getWritePointer(1), n, any ? outs : nullptr);
-    else { if ((int)spare.size() < n) spare.resize((size_t)n); auto *L = buf.getWritePointer(0); engine.run(L, spare.data(), n, any ? outs : nullptr); for (int i = 0; i < n; i++) L[i] = .5f * (L[i] + spare[(size_t)i]); }
+    else for (int at = 0; at < n;) { const int c = juce::jmin(n - at, (int)spare.size()); auto *L = buf.getWritePointer(0, at); engine.run(L, spare.data(), c, any ? outs : nullptr); for (int i = 0; i < c; i++) L[i] = .5f * (L[i] + spare[(size_t)i]); s.steps += c * s.rate; at += c; }
 }
 void BadumtsssProcessor::toggleGroove() { if (groove.load()) { groove = false; alone = false; } else { alone = !songRuns.load(); groove = true; } }
 juce::File BadumtsssProcessor::writeGroove(const juce::File &folder) const
