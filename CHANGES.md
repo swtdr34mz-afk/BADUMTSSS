@@ -1,7 +1,9 @@
 # Changes
 
 ## Unreleased
-- [minor] Slow songs send him to sleep: below 84 BPM his eyes get heavy, he yawns, nods off and plays on in his sleep. The slower, the sooner. A crash wakes him, HAUDRAUF keeps him awake.
+
+## 1.3
+- Slow songs send him to sleep: below 84 BPM his eyes get heavy, he yawns, nods off and plays on in his sleep. The slower, the sooner. A crash wakes him, HAUDRAUF keeps him awake.
 
 ## 1.2
 - The faster your song, the bigger his show: from 100 BPM he twirls the sticks and swings his arms like windmills, then he plays with one arm over his head, ties his arms in a knot and turns a somersault behind the kit. He never misses a stroke.
