@@ -2,3 +2,4 @@ tools/kit/free
 tools/kit/out
 __pycache__/
 *.wav
+build*/
