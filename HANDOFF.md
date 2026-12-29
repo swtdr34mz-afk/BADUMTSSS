@@ -1,7 +1,7 @@
 # HANDOFF BADUMTSSS
 
-**Stand 29.12.2026:** 1.1 ist draußen (beide Hände, HAUDRAUF in den Armen). Auf dem Branch `show` liegt die Show nach Tempo (Testversion, Labels `test` und `hold`).
-**Nächster Schritt:** nach dem Okay `test` weg, PR auf ready, `hold` weg, dann pushen. Vorher im Homepage-Repo eine Zeile zur Show ins Manual (`tools/manuals/content.py`, Abschnitt GROOVE) als Entwurfs-PR mit `after-release`.
+**Stand 29.12.2026:** 1.2 ist freigegeben: die Show nach Tempo (Windmühlen, Arm über dem Kopf, Knoten, Purzelbaum). Das Kartenbild kommt von selbst aus dem Release, der Manual-Abschnitt liegt im Homepage-Repo als PR mit `after-release`, der Discord-Post folgt aus CHANGES.md.
+**Nächster Schritt:** nichts offen. In einer echten DAW noch nicht ausprobiert: das Ziehen des Wortes GROOVE in die Spur und die Show mit laufendem Song.
 
 **Entscheidungen**
 - Kritzelzeichnung weiß auf schwarz, Trommler mit Glatze und Ziegenbart, ganzes Schlagzeug, Gespieltes blitzt auf. HAUDRAUF = der große Regler.
