@@ -1,7 +1,9 @@
 # Changes
 
 ## Unreleased
-- [minor] The drummer plays like a drummer: right hand on hat, ride and crash, left hand on the snare, arms crossed, rolls and fills from hand to hand.
+
+## 1.1
+- The drummer plays like a drummer: right hand on hat, ride and crash, left hand on the snare, arms crossed, rolls and fills from hand to hand.
 - HAUDRAUF is in his arms now: the further you turn it, the higher he swings, up to over his head, until the sticks splinter.
 - The sticks hit exactly where and when it sounds, also when SAG lets the skins hang, and move smoothly with large audio buffers.
 - The foot opens the hi-hat just before an open stroke, his body leans to what he plays.
