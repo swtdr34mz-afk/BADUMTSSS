@@ -70,9 +70,10 @@ public:
         strip(); top();
     }
     /* the "?" and the cup, drawn by the same hand (what they do is JUCE's part) */
+    std::string stems = "STEMS";            /* the word beside the cup: every drum as its own WAV */
     void helpers()
     {
-        p.warp = nullptr; p.ring(1052, 42, 17, 17, cu(242, 2.8f)); word("?", 1053, 42, 17, 55); { Style o = st(243, 2.8f); o.closed = true; p.draw({ { 984, 32 }, { 986, 50 }, { 990, 54 }, { 1002, 54 }, { 1006, 50 }, { 1008, 32 } }, o); } p.arc(1008, 41, 8, 7, -1.4, 1.5, cu(244, 2.6f)); for (float q : { 991.f, 1000.f }) p.draw({ { q, 27 }, { q + 3, 23 }, { q - 1, 19 }, { q + 2, 15 } }, cu(q, 2));
+        p.warp = nullptr; word(stems, 936, 42, 15, 56); p.ring(1052, 42, 17, 17, cu(242, 2.8f)); word("?", 1053, 42, 17, 55); { Style o = st(243, 2.8f); o.closed = true; p.draw({ { 984, 32 }, { 986, 50 }, { 990, 54 }, { 1002, 54 }, { 1006, 50 }, { 1008, 32 } }, o); } p.arc(1008, 41, 8, 7, -1.4, 1.5, cu(244, 2.6f)); for (float q : { 991.f, 1000.f }) p.draw({ { q, 27 }, { q + 3, 23 }, { q - 1, 19 }, { q + 2, 15 } }, cu(q, 2));
     }
     /* where an arm is, and where it would hit that drum (for the tests) */
     P tipOf(int i) const { const auto &q = arm[i].now; return { q.hand.x + q.stick.x, q.hand.y + q.stick.y }; }
