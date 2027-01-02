@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (BADUMTSSS) */
+#include "../common/SwtdPicture.h"
 #include "PluginEditor.h"
 #include "BinaryData.h"
 #include "ManualText.h"
@@ -74,7 +75,7 @@ void Panel::listen(double t)
 }
 void Panel::frame(double t, float dt)
 {
-    const double k = pixels(); const int w = juce::jmax(16, juce::roundToInt(W * k)), h = juce::jmax(16, juce::roundToInt(H * k)); if (canvas.getWidth() != w || canvas.getHeight() != h) canvas = juce::Image(juce::Image::ARGB, w, h, false);
+    const double k = pixels(); const int w = juce::jmax(16, juce::roundToInt(W * k)), h = juce::jmax(16, juce::roundToInt(H * k)); if (canvas.getWidth() != w || canvas.getHeight() != h) canvas = swtd::picture(juce::Image::ARGB, w, h, false);
     const double t0 = juce::Time::getMillisecondCounterHiRes(); { const auto v = view(); juce::Image::BitmapData b(canvas, juce::Image::BitmapData::writeOnly); band.p.ink.begin(reinterpret_cast<uint32_t *>(b.data), w, h, b.lineStride / 4, (float)w / (float)W, pen::BG); band.draw(v, t, dt); band.stems = stems.word().toStdString(); band.helpers(); } cost += (juce::Time::getMillisecondCounterHiRes() - t0 - cost) * .1; repaint();
 }
 void Panel::timerCallback()
