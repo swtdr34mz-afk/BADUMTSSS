@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- Windows: the window needs less processor while knobs move <!-- no-announce -->
 
 ## 1.5
 - **STEMS**: one click and every drum is a WAV of its own, plus the whole mix, all the same length from the first beat on. They land in Documents/swtdr34mz/BADUMTSSS/Stems <!-- no-announce -->

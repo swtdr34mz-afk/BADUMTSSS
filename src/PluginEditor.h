@@ -2,6 +2,7 @@
  * Copyright (C) 2026 swtdr34mz (BADUMTSSS) */
 /* The window: one picture (src/draw/band.h), painted anew eight times a second while nothing happens, up to sixty times while he plays. */
 #pragma once
+#include "../common/SwtdPicture.h"
 #include "PluginProcessor.h"
 #include "SwtdGrip.h"
 #include "SwtdHelp.h"
@@ -62,5 +63,6 @@ public:
     bd_ui::Panel panel;
 private:
     std::unique_ptr<swtd::Tips> tips; std::unique_ptr<swtd::ValueEntry> values; BadumtsssProcessor &proc; bool ready = false;
+    swtd::SoftWindow softWindow { *this };      /* Windows: drawn in software (SwtdPicture.h) */
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(BadumtsssEditor)
 };
