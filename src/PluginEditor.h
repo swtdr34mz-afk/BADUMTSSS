@@ -49,7 +49,7 @@ public:
     BadumtsssProcessor &proc;
 private:
     void timerCallback() override; void listen(double t); void menu(); void askName(); void done(bool keep); double pixels() const;
-    juce::OwnedArray<Knob> knobs; Help help { "badumtsss" }; Cup kofi; juce::TextEditor entry; juce::Image canvas, tag, tagSmall; uint32_t heard[bd::NA] {}; double last = 0, began = 0, note = 0, promille = 1; bool wordHeld = false; juce::String says; juce::Colour ink;
+    juce::OwnedArray<Knob> knobs; Help help { "badumtsss" }; Cup kofi; swtd::stems::Key stems { proc, proc }; juce::TextEditor entry; juce::Image canvas, tag, tagSmall; uint32_t heard[bd::NA] {}; double last = 0, began = 0, note = 0, promille = 1; bool wordHeld = false; juce::String says; juce::Colour ink;
 };
 }
 class BadumtsssEditor : public juce::AudioProcessorEditor, public juce::DragAndDropContainer

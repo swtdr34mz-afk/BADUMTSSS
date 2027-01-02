@@ -127,4 +127,24 @@ void BadumtsssProcessor::setStateInformation(const void *data, int size)
     if (auto x = getXmlFromBinary(data, size)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); uiScale = (double)t.getProperty("uiScale", 0.0); sel = juce::jlimit(0, bd::NL - 1, (int)t.getProperty("sel", (int)bd::SNARE)); setUserName(t.getProperty("user", "").toString()); groove = (bool)t.getProperty("groove", false); alone = false; midiLearn.load(t, *this); apvts.replaceState(t); notify(); }
 }
 juce::AudioProcessorEditor *BadumtsssProcessor::createEditor() { return new BadumtsssEditor(*this); }
+/* ---------------------------------------------------------------------------------------- the stems --- */
+swtd::stems::Job BadumtsssProcessor::stemJob()
+{
+    swtd::stems::Job j;
+    const int k = whole(KIT);
+    const auto &g = bd::GROOVES[k];
+    j.product = "BADUMTSSS";
+    j.name = bd::KITS[k].name;
+    j.bpm = songRuns.load() ? (double)songBpm.load() : (double)g.bpm;
+    j.beats = g.bars * 4.0;
+    return j;
+}
+
+void BadumtsssProcessor::stemSetup(juce::AudioProcessor &copy, bool split)
+{
+    auto &c = static_cast<BadumtsssProcessor &>(copy);
+    c.groove = true;
+    c.put(OUTS, split ? 1.0f : 0.0f);
+}
+
 juce::AudioProcessor *JUCE_CALLTYPE createPluginFilter() { return new BadumtsssProcessor(); }

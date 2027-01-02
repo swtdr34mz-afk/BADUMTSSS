@@ -44,7 +44,10 @@ void Cup::paint(juce::Graphics &g) { round(g, getLocalBounds().toFloat(), isMous
 
 Panel::Panel(BadumtsssProcessor &p) : proc(p)
 {
-    setOpaque(true); for (int i = 0; i < pen::KNOBS; i++) addAndMakeVisible(knobs.add(new Knob(*this, i))); help.withManual(kManual, "BADUMTSSS"); addAndMakeVisible(help); addAndMakeVisible(kofi); tag = juce::ImageFileFormat::loadFrom(BinaryData::swtdr34mztag_png, (size_t)BinaryData::swtdr34mztag_pngSize);
+    setOpaque(true); for (int i = 0; i < pen::KNOBS; i++) addAndMakeVisible(knobs.add(new Knob(*this, i))); help.withManual(kManual, "BADUMTSSS"); addAndMakeVisible(help); addAndMakeVisible(kofi);
+    /* STEMS: every drum as its own WAV (common/SwtdStems.h); the pen writes the word, this is only the light under the mouse */
+    stems.paintFn = [](juce::Graphics &g, juce::Rectangle<float> r, const juce::String &, bool, bool, bool over) { if (over) { g.setColour(INK.withAlpha(.16f)); g.fillRoundedRectangle(r, r.getHeight() * .4f); } }; addAndMakeVisible(stems);
+    tag = juce::ImageFileFormat::loadFrom(BinaryData::swtdr34mztag_png, (size_t)BinaryData::swtdr34mztag_pngSize);
     entry.setJustification(juce::Justification::centredLeft); entry.setInputRestrictions(20, juce::String::fromUTF8("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 \xc3\x84\xc3\x96\xc3\x9c\xc3\xa4\xc3\xb6\xc3\xbc.-_+&!'(),#%"));      /* what the pen can write */ entry.setSelectAllWhenFocused(true); entry.setTextToShowWhenEmpty("NAME", INK.withAlpha(.4f)); entry.setColour(juce::TextEditor::backgroundColourId, NIGHT); entry.setColour(juce::TextEditor::outlineColourId, DIM); entry.setColour(juce::TextEditor::focusedOutlineColourId, INK); entry.setColour(juce::TextEditor::textColourId, INK); entry.setColour(juce::TextEditor::highlightColourId, INK.withAlpha(.3f)); entry.setColour(juce::TextEditor::highlightedTextColourId, juce::Colours::white); entry.setColour(juce::CaretComponent::caretColourId, INK);
     entry.onReturnKey = [this] { done(true); }; entry.onEscapeKey = [this] { done(false); }; entry.onFocusLost = [this] { done(false); }; addChildComponent(entry);
     for (int a = 0; a < bd::NA; a++) heard[a] = proc.engine.heard[a].load() >> 9; began = seconds(); startTimerHz(60);
@@ -52,7 +55,7 @@ Panel::Panel(BadumtsssProcessor &p) : proc(p)
 void Panel::resized()
 {
     const float s = scale(); auto put = [s](juce::Component &c, float x, float y, float r) { const int d = juce::jmax(8, juce::roundToInt(2 * r * s)); c.setBounds(juce::roundToInt(x * s) - d / 2, juce::roundToInt(y * s) - d / 2, d, d); };
-    for (auto *k : knobs) put(*k, pen::SPOT[k->spot].x, pen::SPOT[k->spot].y, pen::SPOT[k->spot].r + 8); put(kofi, 998, 42, 19); put(help, 1052, 42, 19); entry.setBounds(juce::Rectangle<float>(60 * s, 22 * s, 230 * s, 36 * s).toNearestInt()); entry.setFont(juce::Font(juce::FontOptions(21 * s))); last = 0;
+    for (auto *k : knobs) put(*k, pen::SPOT[k->spot].x, pen::SPOT[k->spot].y, pen::SPOT[k->spot].r + 8); put(kofi, 998, 42, 19); stems.setBounds(juce::Rectangle<float>(896 * s, 24 * s, 80 * s, 36 * s).toNearestInt()); put(help, 1052, 42, 19); entry.setBounds(juce::Rectangle<float>(60 * s, 22 * s, 230 * s, 36 * s).toNearestInt()); entry.setFont(juce::Font(juce::FontOptions(21 * s))); last = 0;
 }
 int Panel::paramAt(int i) const { const int l = proc.sel.load(); switch (i) { case pen::H_LEVEL: return of(l, LEVEL); case pen::H_TUNE: return of(l, TUNE); case pen::H_DAMP: return of(l, DAMP); case pen::H_SAG: return of(l, SAG); case pen::H_AGE: return AGE; case pen::H_ROOM: return ROOM; case pen::H_DRIVE: return DRIVE; case pen::H_VOLUME: return VOLUME; default: return PROMILLE; } }
 pen::View Panel::view()
@@ -72,7 +75,7 @@ void Panel::listen(double t)
 void Panel::frame(double t, float dt)
 {
     const double k = pixels(); const int w = juce::jmax(16, juce::roundToInt(W * k)), h = juce::jmax(16, juce::roundToInt(H * k)); if (canvas.getWidth() != w || canvas.getHeight() != h) canvas = juce::Image(juce::Image::ARGB, w, h, false);
-    const double t0 = juce::Time::getMillisecondCounterHiRes(); { const auto v = view(); juce::Image::BitmapData b(canvas, juce::Image::BitmapData::writeOnly); band.p.ink.begin(reinterpret_cast<uint32_t *>(b.data), w, h, b.lineStride / 4, (float)w / (float)W, pen::BG); band.draw(v, t, dt); band.helpers(); } cost += (juce::Time::getMillisecondCounterHiRes() - t0 - cost) * .1; repaint();
+    const double t0 = juce::Time::getMillisecondCounterHiRes(); { const auto v = view(); juce::Image::BitmapData b(canvas, juce::Image::BitmapData::writeOnly); band.p.ink.begin(reinterpret_cast<uint32_t *>(b.data), w, h, b.lineStride / 4, (float)w / (float)W, pen::BG); band.draw(v, t, dt); band.stems = stems.word().toStdString(); band.helpers(); } cost += (juce::Time::getMillisecondCounterHiRes() - t0 - cost) * .1; repaint();
 }
 void Panel::timerCallback()
 {

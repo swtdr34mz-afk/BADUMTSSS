@@ -3,6 +3,7 @@
 #pragma once
 #include "Kits.h"
 #include "SwtdMidiLearn.h"
+#include "../common/SwtdStems.h"
 #include <juce_audio_processors/juce_audio_processors.h>
 
 namespace bdp {
@@ -19,9 +20,12 @@ int artOf(int note);          /* General MIDI drums; from 60 on what GM has no k
 int noteOf(int art);
 }
 
-class BadumtsssProcessor : public juce::AudioProcessor, public swtd::MidiLearnHost, private juce::Thread
+class BadumtsssProcessor : public juce::AudioProcessor, public swtd::stems::Host, public swtd::MidiLearnHost, private juce::Thread
 {
 public:
+    /* STEMS: every track as its own WAV, and the mix (common/SwtdStems.h) */
+    swtd::stems::Job stemJob() override;
+    void stemSetup(juce::AudioProcessor &copy, bool split) override;
     swtd::MidiLearn midiLearn;
     swtd::MidiLearn &getMidiLearn() override { return midiLearn; }
     BadumtsssProcessor();
